@@ -188,3 +188,25 @@ def early_detection(alarm_curves, early_results, rule=EARLY_PRIMARY[1]):
     ax.set_title(f"Early warning vs. false alarms, rule {rule} (dots: 50/70/90 % dev targets)", loc="left")
     ax.legend(fontsize=8)
     return fig
+
+
+def cv_folds(metrics, target, view, folds):
+    """Per-fold AUC and AP (small dots) and the pooled value with its participant-bootstrap CI, for every model."""
+    apply_style()
+    indexed = metrics.set_index(["model", "target", "view"])
+    names = [name for name in MODEL_SPECS if (name, target, view) in indexed.index]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 0.42 * len(names) + 1.4), constrained_layout=True, sharey=True)
+    positions = np.arange(len(names))[::-1]
+    for ax, (metric, label) in zip(axes, [("auc", "AUC"), ("average_precision", "Average precision")]):
+        for y, name in zip(positions, names):
+            spec, r = MODEL_SPECS[name], indexed.loc[(name, target, view)]
+            color = FAMILY_COLORS[spec.family]
+            ax.plot([100 * r[f"fold{k}_{metric}"] for k in folds], [y] * len(folds), linestyle="none", marker="o", markersize=4,
+                    color=color, alpha=0.45)
+            ax.errorbar(100 * r[metric], y, xerr=[[100 * (r[metric] - r[f"{metric}_bootstrap_low"])], [100 * (r[f"{metric}_bootstrap_high"] - r[metric])]],
+                        color=color, marker=FEATURE_MARKERS[spec.features], markersize=8, capsize=3, linewidth=2, markeredgecolor=INK)
+        ax.set_xlabel(f"{label} (%)")
+        ax.set_title(label, loc="left")
+    axes[0].set_yticks(positions, [MODEL_LABELS[name] for name in names])
+    fig.suptitle(f"Cross-validation, {target}, view {view}: per-fold values (dots) and pooled with 95% CI", x=0.01, ha="left", color=INK)
+    return fig

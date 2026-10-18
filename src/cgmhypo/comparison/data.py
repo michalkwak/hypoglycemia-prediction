@@ -20,6 +20,7 @@ TARGETS = {           # kind, first and last future reading (1 reading = 5 min)
     "at_30": ("at", 6, 6),
 }
 DAVE_WINDOWS = ["within_0_15", "within_15_30", "within_30_45", "within_45_60"]
+PAPER_TARGETS = ["within_0_30", "within_45_60", "at_30"]   # targets of the model grid and the cross-validation
 ALARM_TARGET = "within_0_30"
 EPISODE_SEPARATION_STEPS = 6   # a reading below 70 starts an episode if the 30 min before it had none
 

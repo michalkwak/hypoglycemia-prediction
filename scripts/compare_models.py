@@ -22,7 +22,7 @@ from cgmhypo.comparison.models import CORE_MODELS, FEATURE_SETS, MODELS, TABULAR
 from cgmhypo.output import save_figure, save_table
 from cgmhypo.paths import RESULTS_DIR, results_dir
 
-PAPER_TARGETS = ["within_0_30", "within_45_60", "at_30"]
+PAPER_TARGETS = cd.PAPER_TARGETS
 TRAINABLE = ["bilstm", *TABULAR_MODELS]
 
 

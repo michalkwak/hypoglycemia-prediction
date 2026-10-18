@@ -32,9 +32,11 @@ OPERATING_SENSITIVITIES = [0.80, 0.90, 0.95]
 REFERENCES = {"last_reading", "slope_extrapolation"}
 
 
+EVALUATION_COLUMNS = ["PtID", "end_index", "glucose", "slope", "hour", "min_next_30", "low_30_60", *[f"{name}_class" for name in TARGETS]]
+
+
 def evaluation_tables(data):
-    columns = ["PtID", "end_index", "glucose", "slope", "hour", "min_next_30", "low_30_60", *[f"{name}_class" for name in TARGETS]]
-    return {split: data.samples.iloc[data.rows(split)][columns].reset_index(drop=True) for split in ["dev", "test"]}
+    return {split: data.samples.iloc[data.rows(split)][EVALUATION_COLUMNS].reset_index(drop=True) for split in ["dev", "test"]}
 
 
 def model_scores(results_dir, tables, model, target, split):
