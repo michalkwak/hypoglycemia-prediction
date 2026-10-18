@@ -1,4 +1,7 @@
-data
+# Data and experiment outputs
+data/
+results/
+*.pt
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
