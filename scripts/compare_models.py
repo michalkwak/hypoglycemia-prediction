@@ -113,6 +113,13 @@ def main():
     save_table(alarm_simulation.summary(alarm_results), out / "alarm_summary.csv", "Alarm simulation (test participants, 95% CIs)")
     save_table(alarm_simulation.paired_alarm_differences(alarm_results, alarm_bootstraps), out / "alarm_paired_differences.csv",
                "Paired alarm differences")
+    early_results, early_bootstraps = alarm_simulation.run_early(data, out, tables)
+    early_results.to_csv(out / "alarm_early_detection.csv", index=False)
+    save_table(alarm_simulation.early_summary(early_results), out / "alarm_early_summary.csv",
+               "Thresholds for detection at least 15 min ahead (test participants, 95% CIs)")
+    target, rule = alarm_simulation.EARLY_PRIMARY
+    save_table(alarm_simulation.paired_early_differences(early_results, early_bootstraps), out / "alarm_early_paired_differences.csv",
+               f"Paired differences at {target:.0%} early detection, rule {rule}")
 
     bilstm_histories = {target: pd.read_csv(out / "bilstm" / target / "history.csv")
                         for target in cd.TARGETS if (out / "bilstm" / target / "history.csv").exists()}
@@ -122,6 +129,7 @@ def main():
     save_figure(figures.precision_recall(out, tables, test_metrics), out / "precision_recall_within_0_30.png")
     save_figure(figures.alarm_rules(alarm_results, alarm_curves), out / "alarm_rules.png")
     save_figure(figures.model_grid(test_metrics, "within_0_30", "not_low"), out / "model_grid_within_0_30.png")
+    save_figure(figures.early_detection(alarm_curves, early_results), out / "alarm_early_detection.png")
     save_figure(figures.calibration(out, tables, ["bilstm", "random_forest", "random_forest_raw", "xgboost", "logistic"], "within_0_30"),
                 out / "calibration_within_0_30.png")
     print(f"\nResults in {out}")

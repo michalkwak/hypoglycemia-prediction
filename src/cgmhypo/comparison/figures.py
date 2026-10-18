@@ -6,7 +6,7 @@ from sklearn.metrics import precision_recall_curve
 
 from ..alarms import ALARM_RULES
 from ..plotting import CATEGORICAL, INK, MUTED_INK, apply_style
-from .alarm_simulation import EPISODE_TARGET_SENSITIVITY
+from .alarm_simulation import EARLY_PRIMARY, EPISODE_TARGET_SENSITIVITY
 from .data import ALARM_TARGET, DAVE_WINDOWS, TARGETS
 from .evaluation import MODEL_LABELS, VIEWS, model_scores, positives, view_mask
 from .models import CORE_MODELS as MODELS, FAMILY_LABELS, FEATURE_SETS, MODELS as MODEL_SPECS
@@ -163,5 +163,28 @@ def calibration(results_dir, tables, models, target, view="all", n_bins=20):
     ax.set_xlabel("Mean predicted probability")
     ax.set_ylabel("Observed rate")
     ax.set_title(f"Calibration, {target}, view {view} ({n_bins} quantile bins)", loc="left")
+    ax.legend(fontsize=8)
+    return fig
+
+
+def early_detection(alarm_curves, early_results, rule=EARLY_PRIMARY[1]):
+    """False alarms per patient-day against episodes detected at least 15 min ahead on the test participants, for
+    one alarm rule. Dots: thresholds set on the development participants for each early-detection target."""
+    apply_style()
+    fig, ax = plt.subplots(figsize=(7.5, 5), constrained_layout=True)
+    for i, model in enumerate(dict.fromkeys(alarm_curves["model"])):
+        color = CATEGORICAL[i % len(CATEGORICAL)]
+        curve = alarm_curves[(alarm_curves["model"] == model) & (alarm_curves["policy"] == rule)].sort_values("detected_15_min_ahead")
+        ax.plot(100 * curve["detected_15_min_ahead"], curve["false_alarms_per_day"], color=color, linewidth=2, label=MODEL_LABELS[model])
+        chosen = early_results[(early_results["model"] == MODEL_LABELS[model]) & (early_results["alarm rule"] == rule)
+                               & early_results["target reached on dev"].astype(bool)]
+        ax.plot(100 * chosen["detected_15_min_ahead"], chosen["false_alarms_per_day"], linestyle="none", marker="o", markersize=7,
+                color=color, markeredgecolor=INK, markeredgewidth=1)
+    ax.set_yscale("log")
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+    ax.set_xlim(0, 100)
+    ax.set_xlabel("Test episodes detected at least 15 min ahead (%)")
+    ax.set_ylabel("False alarms per patient-day")
+    ax.set_title(f"Early warning vs. false alarms, rule {rule} (dots: 50/70/90 % dev targets)", loc="left")
     ax.legend(fontsize=8)
     return fig

@@ -120,13 +120,18 @@ def alarm_bootstrap(fired, setup, n_resamples, seed=SEED):
     return pd.DataFrame(resamples)
 
 
-def choose_alarm_threshold(score, setup, rule, target_sensitivity):
-    """Highest threshold that detects at least `target_sensitivity` of the episodes, by binary search over the
-    distinct scores (detection falls as the threshold rises). Also returns whether the target was reached."""
+def choose_alarm_threshold(score, setup, rule, target_sensitivity, metric="episode_sensitivity"):
+    """Highest threshold at which `metric` reaches `target_sensitivity`, by binary search over the distinct scores.
+    Also returns whether the target was reached.
+
+    `metric` is `episode_sensitivity` (detected 5-30 min ahead) or `detected_15_min_ahead`. The search assumes
+    detection falls as the threshold rises. With a snooze this is not strictly true (an earlier alarm can suppress a
+    later one), so the reached flag and the development-set value should be checked.
+    """
     candidates = np.unique(score[setup["eligible"]])
 
     def sensitivity(i):
-        return alarm_outcomes(fire_alarms(score, candidates[i], setup, **rule), setup)["episode_sensitivity"]
+        return alarm_outcomes(fire_alarms(score, candidates[i], setup, **rule), setup)[metric]
 
     low, high = 0, len(candidates) - 1
     if sensitivity(low) < target_sensitivity:
