@@ -1,4 +1,4 @@
-"""Training one BiLSTM and one random forest per target.
+"""Training one model per target.
 
 Each model writes `probabilities_dev.npy` and `probabilities_test.npy` to `<results>/<model>/<target>/`. A target
 whose probabilities exist is skipped; delete its folder to retrain it (and delete `evaluation/` to rescore it).
@@ -9,9 +9,9 @@ import numpy as np
 import pandas as pd
 import torch
 
-from .. import bilstm, forest
-from ..features import DAVE_FEATURES
+from .. import bilstm, tabular
 from .data import INPUT_LENGTH
+from .models import MODELS, feature_matrix, feature_names
 
 
 def _has_probabilities(run_dir):
@@ -44,27 +44,48 @@ def train_bilstms(data, results_dir, targets, config=bilstm.STABILISED, device=N
     return histories
 
 
-def fit_forests(data, results_dir, targets, parameters=forest.RF_PARAMETERS):
-    """Fit one forest per target on the training participants and save probabilities and feature importances."""
-    importances = {}
-    train_rows = data.rows("train")
+class FeatureCache:
+    """Builds each representation's train, dev and test matrices once and keeps the most recent one in memory."""
+
+    def __init__(self, data):
+        self.data, self.features, self.matrices = data, None, None
+
+    def get(self, features):
+        if features != self.features:
+            self.matrices = None   # free the previous representation first
+            self.matrices = {split: feature_matrix(self.data, features, self.data.rows(split)) for split in ["train", "dev", "test"]}
+            self.features = features
+        return self.matrices
+
+
+def fit_tabular(data, results_dir, model_name, targets, parameters=None, cache=None):
+    """Fit one tabular model per target on the training participants; save probabilities, importances and details."""
+    model = MODELS[model_name]
+    cache = cache or FeatureCache(data)
+    train_rows, dev_rows = data.rows("train"), data.rows("dev")
     for target in targets:
-        run_dir = results_dir / "random_forest" / target
+        run_dir = results_dir / model_name / target
         run_dir.mkdir(parents=True, exist_ok=True)
-        importance_path = run_dir / "feature_importance.csv"
-        if _has_probabilities(run_dir) and importance_path.exists():
-            importances[target] = pd.read_csv(importance_path, index_col=0)["importance"]
+        if _has_probabilities(run_dir) and (run_dir / "feature_importance.csv").exists():
             continue
         started = time.time()
-        probabilities, importance = forest.fit_and_predict(
-            data.features.iloc[train_rows].to_numpy(), data.labels(target)[train_rows] >= 1,
-            {split: data.features.iloc[data.rows(split)].to_numpy() for split in ["dev", "test"]},
-            parameters,
+        X = cache.get(model.features)
+        y = data.labels(target) >= 1
+        probabilities, importance, details = tabular.fit_and_predict(
+            model.family, X["train"], y[train_rows], X["dev"], y[dev_rows], {split: X[split] for split in ["dev", "test"]},
+            parameters, use_gpu=torch.cuda.is_available(),
         )
         for split, values in probabilities.items():
             np.save(run_dir / f"probabilities_{split}.npy", values)
-        importances[target] = importance.set_axis(DAVE_FEATURES)
-        importances[target].to_csv(importance_path)
-        print(f"random forest {target}: {time.time() - started:.0f} s", flush=True)
-    table = pd.DataFrame(importances).loc[DAVE_FEATURES]
+        importance.set_axis(feature_names(model.features)).to_csv(run_dir / "feature_importance.csv")
+        pd.Series({**details, "seconds": time.time() - started}).to_csv(run_dir / "fit.csv", header=["value"])
+        print(f"{model_name} {target}: {time.time() - started:.0f} s", flush=True)
+    return cache
+
+
+def importance_table(results_dir, model_name, targets):
+    """Feature importances per target (columns), sorted by their mean."""
+    importances = {target: pd.read_csv(results_dir / model_name / target / "feature_importance.csv", index_col=0)["importance"]
+                   for target in targets if (results_dir / model_name / target / "feature_importance.csv").exists()}
+    table = pd.DataFrame(importances)
     return table.loc[table.mean(axis=1).sort_values(ascending=False).index]

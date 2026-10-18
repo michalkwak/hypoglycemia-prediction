@@ -8,9 +8,12 @@ from ..alarms import ALARM_RULES
 from ..plotting import CATEGORICAL, INK, MUTED_INK, apply_style
 from .alarm_simulation import EPISODE_TARGET_SENSITIVITY
 from .data import ALARM_TARGET, DAVE_WINDOWS, TARGETS
-from .evaluation import MODEL_LABELS, MODELS, VIEWS, model_scores, view_mask
+from .evaluation import MODEL_LABELS, VIEWS, model_scores, positives, view_mask
+from .models import CORE_MODELS as MODELS, FAMILY_LABELS, FEATURE_SETS, MODELS as MODEL_SPECS
 
 MODEL_COLORS = {"bilstm": "#2a78d6", "random_forest": "#eb6834", "last_reading": "#1baf7a"}   # categorical slots 1-3
+FAMILY_COLORS = {"logistic": "#eda100", "random_forest": "#eb6834", "xgboost": "#e87ba4", "bilstm": "#2a78d6", "reference": "#1baf7a"}
+FEATURE_MARKERS = {"dave": "o", "dave_context": "s", "raw_context": "^", None: "D"}
 TARGET_COLORS = dict(zip(TARGETS, CATEGORICAL))
 POLICY_COLORS = dict(zip(ALARM_RULES, ["#b3abee", "#8a7de3", "#6250d6", "#3d2f9e"]))   # one hue, light to dark = stricter
 
@@ -84,7 +87,7 @@ def precision_recall(results_dir, tables, metrics):
 
 def alarm_rules(alarm_results, alarm_curves):
     """False alarms per patient-day against episode detection on the test participants, per model and rule."""
-    plotted = [model for model in MODELS if (alarm_curves["model"] == model).any()]
+    plotted = list(dict.fromkeys(alarm_curves["model"]))
     if not plotted:
         return None
     apply_style()
@@ -108,4 +111,57 @@ def alarm_rules(alarm_results, alarm_curves):
     axes[0, 0].set_ylabel("False alarms per patient-day")
     axes[0, 0].legend(fontsize=8)
     fig.suptitle("Alarm rules on test participants (dots: threshold set for 90% episode detection on dev)", x=0.01, ha="left", color=INK)
+    return fig
+
+
+def model_grid(metrics, target, view):
+    """AUC and AP with patient-bootstrap CIs for every model: colour = model family, marker = input representation."""
+    apply_style()
+    indexed = metrics.set_index(["model", "target", "view"])
+    names = [name for name in MODEL_SPECS if (name, target, view) in indexed.index]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 0.42 * len(names) + 1.4), constrained_layout=True, sharey=True)
+    positions = np.arange(len(names))[::-1]
+    for ax, (metric, label) in zip(axes, [("auc", "AUC"), ("average_precision", "Average precision")]):
+        for y, name in zip(positions, names):
+            spec, r = MODEL_SPECS[name], indexed.loc[(name, target, view)]
+            ax.errorbar(100 * r[metric], y, xerr=[[100 * (r[metric] - r[f"{metric}_bootstrap_low"])], [100 * (r[f"{metric}_bootstrap_high"] - r[metric])]],
+                        color=FAMILY_COLORS[spec.family], marker=FEATURE_MARKERS[spec.features], markersize=7, capsize=3, linewidth=2)
+        ax.set_xlabel(f"{label} (%)")
+        ax.set_title(label, loc="left")
+    axes[0].set_yticks(positions, [MODEL_LABELS[name] for name in names])
+    handles = [plt.Line2D([], [], color=color, linewidth=2, label=FAMILY_LABELS.get(family, "Reference")) for family, color in FAMILY_COLORS.items()]
+    handles += [plt.Line2D([], [], color=MUTED_INK, linestyle="none", marker=FEATURE_MARKERS[f], label=FEATURE_SETS[f]) for f in FEATURE_SETS]
+    axes[1].legend(handles=handles, fontsize=8, loc="lower left")
+    fig.suptitle(f"All models, {target}, view {view} (patient-bootstrap 95% CIs)", x=0.01, ha="left", color=INK)
+    return fig
+
+
+def calibration(results_dir, tables, models, target, view="all", n_bins=20):
+    """Mean predicted probability against the observed rate in quantile bins of the prediction (log scales)."""
+    apply_style()
+    mask = view_mask(tables["test"], view)
+    y = positives(tables["test"], target)[mask]
+    fig, ax = plt.subplots(figsize=(6, 5.5), constrained_layout=True)
+    plotted = 0
+    for name in models:
+        p = model_scores(results_dir, tables, name, target, "test")
+        if p is None or not MODEL_SPECS[name].probabilistic:
+            continue
+        p = p[mask]
+        bins = np.minimum(np.searchsorted(np.quantile(p, np.linspace(0, 1, n_bins + 1)[1:-1]), p, side="right"), n_bins - 1)
+        counts = np.bincount(bins, minlength=n_bins)
+        keep = counts > 0
+        predicted = np.bincount(bins, weights=p, minlength=n_bins)[keep] / counts[keep]
+        observed = np.bincount(bins, weights=y, minlength=n_bins)[keep] / counts[keep]
+        ax.plot(predicted, np.maximum(observed, 1e-5), color=CATEGORICAL[plotted % len(CATEGORICAL)], linewidth=2, marker="o", markersize=4, label=MODEL_LABELS[name])
+        plotted += 1
+    ax.plot([1e-5, 1], [1e-5, 1], color=MUTED_INK, linewidth=1, linestyle=":", label="perfect calibration")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(1e-5, 1)
+    ax.set_ylim(1e-5, 1)
+    ax.set_xlabel("Mean predicted probability")
+    ax.set_ylabel("Observed rate")
+    ax.set_title(f"Calibration, {target}, view {view} ({n_bins} quantile bins)", loc="left")
+    ax.legend(fontsize=8)
     return fig
