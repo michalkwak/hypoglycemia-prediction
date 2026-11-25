@@ -49,8 +49,17 @@ class TrainConfig:
     seed: int | None = None          # None: the run's seed (cgmhypo.settings)
 
 
-SHAO_PAPER = TrainConfig(monitor="val_accuracy", patience=10, clip_grad_norm=None, lr_reduce_factor=None)
-STABILISED = TrainConfig()
+# Every field is set explicitly, so changing TrainConfig's defaults cannot change either recipe.
+SHAO_PAPER = TrainConfig(
+    learning_rate=1e-3, rmsprop_rho=0.9, rmsprop_epsilon=1e-7, batch_size=64,
+    monitor="val_accuracy", patience=10, clip_grad_norm=None, lr_reduce_factor=None,
+    lr_reduce_patience=0, min_learning_rate=1e-5, max_epochs=100, max_steps_per_epoch=None, seed=None,
+)
+STABILISED = TrainConfig(
+    learning_rate=1e-3, rmsprop_rho=0.9, rmsprop_epsilon=1e-7, batch_size=64,
+    monitor="val_loss", patience=4, clip_grad_norm=1.0, lr_reduce_factor=0.3,
+    lr_reduce_patience=0, min_learning_rate=1e-5, max_epochs=100, max_steps_per_epoch=None, seed=None,
+)
 
 
 class WindowData:
