@@ -8,16 +8,17 @@ output weights, orthogonal recurrent weights, forget-gate bias 1, other biases 0
 All readings sit in one tensor on the device, and each sample stores the index of its last input reading. A batch
 gathers its windows by index, so millions of windows are never copied out.
 """
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass, replace
 from pathlib import Path
 import time
 
-import numpy as np
+import numpy as np  
 import pandas as pd
 import torch
 from torch import nn
 
-SEED = 42
+from . import settings
+
 HIDDEN_UNITS = 128
 CONTEXT_COLUMNS = ["female", "age", "hba1c"]
 STANDARDISED_CONTEXT = ["age", "hba1c"]
@@ -45,7 +46,7 @@ class TrainConfig:
     min_learning_rate: float = 1e-5
     max_epochs: int = 100
     max_steps_per_epoch: int | None = None   # only for smoke tests
-    seed: int = SEED
+    seed: int | None = None          # None: the run's seed (cgmhypo.settings)
 
 
 SHAO_PAPER = TrainConfig(monitor="val_accuracy", patience=10, clip_grad_norm=None, lr_reduce_factor=None)
@@ -126,7 +127,7 @@ def loss_and_accuracy(model, data, labels, sample_ids):
 def train_one_epoch(model, optimizer, data, labels, train_ids, epoch, config, progress_every):
     """One pass over the training samples in a fresh random order. Gradient norms are logged before clipping."""
     model.train()
-    torch.manual_seed(config.seed + epoch)
+    torch.manual_seed(settings.seed(config.seed) + epoch)
     order = train_ids[torch.randperm(len(train_ids), device=data.device)]
     n_steps = -(-len(order) // config.batch_size)
     if config.max_steps_per_epoch:
@@ -173,6 +174,7 @@ def train(run_dir, data, labels, train_ids, dev_ids, config, name=None, progress
     run_dir.mkdir(parents=True, exist_ok=True)
     name = name or run_dir.name
     model_path, history_path, checkpoint_path = run_dir / "model.pt", run_dir / "history.csv", run_dir / "checkpoint.pt"
+    config = replace(config, seed=settings.seed(config.seed))   # record the resolved seed in config.csv
     torch.manual_seed(config.seed)
     model = ShaoBiLSTM(n_context=data.context.shape[1]).to(data.device)
     if model_path.exists():

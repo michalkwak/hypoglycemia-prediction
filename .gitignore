@@ -2,6 +2,20 @@
 data/
 results/
 *.pt
+!archive/**/*.pt
+
+# Graphify knowledge graph (generated)
+graphify-out/
+.graphify*
+
+# Claude Code local files and editor settings
+.claude/
+.vscode/
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
 
 # Byte-compiled / optimized / DLL files
 __pycache__/

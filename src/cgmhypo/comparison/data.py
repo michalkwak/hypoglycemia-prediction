@@ -5,7 +5,7 @@ import numpy as np
 import pandas as pd
 
 from ..city import hba1c_at, load_cgm, load_hba1c_tests, load_participants
-from ..features import dave_features
+from ..features import dave_features, recent_slope
 from ..series import HYPO_MG_DL, SPLIT_FRACTIONS, STEP_MINUTES, Readings, episode_onsets, hypo_class, split_participants
 
 EXPERIMENT = "comparison"
@@ -20,6 +20,7 @@ TARGETS = {           # kind, first and last future reading (1 reading = 5 min)
     "at_30": ("at", 6, 6),
 }
 DAVE_WINDOWS = ["within_0_15", "within_15_30", "within_30_45", "within_45_60"]
+PAPER_TARGETS = ["within_0_30", "within_45_60", "at_30"]   # targets of the model grid and the cross-validation
 ALARM_TARGET = "within_0_30"
 EPISODE_SEPARATION_STEPS = 6   # a reading below 70 starts an episode if the 30 min before it had none
 
@@ -42,6 +43,7 @@ class ComparisonData:
 
 
 def load(smoke=False):
+    """All comparison data; the participant split follows settings.SEED."""
     cgm, cleaning_summary = load_cgm(smoke)
     readings = Readings.from_cgm(cgm)
     ends = readings.prediction_ends(INPUT_LENGTH, FUTURE_STEPS)
@@ -51,6 +53,7 @@ def load(smoke=False):
         "end_index": ends,
         "time": readings.times[ends],
         "glucose": readings.glucose[ends],
+        "slope": recent_slope(readings, ends),   # mg/dL per min over the last 15 min
         "min_next_30": future[:, :6].min(axis=1),
         "low_30_60": (future[:, 6:12] < HYPO_MG_DL).any(axis=1),
     })
@@ -59,6 +62,7 @@ def load(smoke=False):
         samples[f"{name}_class"] = hypo_class(window)
     del future
     features = dave_features(readings, ends)
+    samples["hour"] = features["hour"].astype(np.int8)
 
     hba1c_tests = load_hba1c_tests()
     participants = load_participants(np.unique(readings.patient), hba1c_tests)

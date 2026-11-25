@@ -1,0 +1,16 @@
+comparison,alarm rule,metric,difference,95% CI low,95% CI high,resamples where first is higher (%)
+Random forest (Dave) - BiLSTM (Shao),snooze_30,false_alarms_per_day,-0.036,-0.056,-0.017,0.0
+Random forest (Dave) - BiLSTM (Shao),snooze_30,episode_sensitivity,0.081,-1.936,2.828,52.2
+Random forest (Dave) - BiLSTM (Shao),snooze_30,detected_15_min_ahead,-7.88,-10.779,-5.212,0.0
+"Random forest, Raw 6 h + context - BiLSTM (Shao)",snooze_30,false_alarms_per_day,0.016,-0.007,0.039,90.4
+"Random forest, Raw 6 h + context - BiLSTM (Shao)",snooze_30,episode_sensitivity,-1.462,-4.176,1.733,16.5
+"Random forest, Raw 6 h + context - BiLSTM (Shao)",snooze_30,detected_15_min_ahead,-0.65,-4.085,2.226,35.4
+"Random forest (Dave) - Random forest, Raw 6 h + context",snooze_30,false_alarms_per_day,-0.052,-0.07,-0.036,0.0
+"Random forest (Dave) - Random forest, Raw 6 h + context",snooze_30,episode_sensitivity,1.543,0.074,3.145,97.6
+"Random forest (Dave) - Random forest, Raw 6 h + context",snooze_30,detected_15_min_ahead,-7.23,-9.367,-5.201,0.0
+Random forest (Dave) - Slope extrapolation,snooze_30,false_alarms_per_day,-0.928,-1.162,-0.743,0.0
+Random forest (Dave) - Slope extrapolation,snooze_30,episode_sensitivity,-0.162,-2.806,3.064,46.6
+Random forest (Dave) - Slope extrapolation,snooze_30,detected_15_min_ahead,-34.768,-38.307,-30.889,0.0
+Slope extrapolation - Last reading,snooze_30,false_alarms_per_day,0.527,0.401,0.689,100.0
+Slope extrapolation - Last reading,snooze_30,episode_sensitivity,-1.137,-5.131,2.679,27.8
+Slope extrapolation - Last reading,snooze_30,detected_15_min_ahead,28.513,24.428,32.771,100.0

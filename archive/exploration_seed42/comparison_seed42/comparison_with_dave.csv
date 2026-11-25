@@ -1,0 +1,6 @@
+target,Dave et al.: sensitivity,Dave et al.: specificity,Random forest (Dave): sensitivity,Random forest (Dave): specificity,Random forest (Dave): AUC,BiLSTM (Shao): sensitivity,BiLSTM (Shao): specificity,BiLSTM (Shao): AUC,Last reading: sensitivity,Last reading: specificity,Last reading: AUC
+within_0_15,95.82,97.21,99.17,97.63,99.82,98.90,97.95,99.83,98.27,96.57,99.65
+within_15_30,93.61,93.50,97.26,94.90,99.04,96.84,94.83,98.98,95.78,92.37,98.33
+within_30_45,92.28,90.73,95.74,91.70,97.84,94.72,92.37,97.76,92.01,88.67,96.27
+within_45_60,91.01,89.82,91.98,89.78,96.24,91.34,88.56,95.62,89.30,83.80,93.56
+at_30,90.93,93.65,97.32,94.23,98.83,97.15,93.84,98.76,95.35,91.79,98.02

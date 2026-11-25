@@ -1,0 +1,78 @@
+records in DeviceCGM.txt       8365951
+calibration records dropped      30541
+repeated timestamps dropped        171
+second copies dropped            48260
+CGM readings kept              8286979
+8,286,979 readings from 153 participants in 48,420 segments
+14,850 segments of at least 6 h hold 94.4% of the readings
+6,680,452 targets (80.6% of readings)
+Time from last input reading to target (min): {0.001: 29.9, 0.5: 30.0, 0.999: 30.1}
+
+Data set characteristics
+                                CITY train      CITY dev     CITY test      CITY all Shao primary, T2D Shao primary, T1D Shao validation, T2D Shao validation, T1D
+Participants                           107            23            23           153               175                17                  159                  268
+Age (years), mean (SD)        17.28 (2.90)  17.87 (3.24)  17.87 (2.63)  17.46 (2.91)     53.30 (11.78)     40.59 (13.02)         55.64 (9.32)        43.06 (12.85)
+Women, n (%)                    53 (49.53)    12 (52.17)    11 (47.83)    76 (49.67)        51 (29.14)        11 (64.71)           81 (50.94)          140 (52.24)
+Non-hypoglycaemia targets        4,630,224     1,024,874       848,181     6,503,279           129,609            12,029              396,415              660,111
+Mild hypoglycaemia targets          98,721        26,242        10,341       135,304             1,350               336                5,985               28,287
+Severe hypoglycaemia targets        30,346         8,079         3,444        41,869               608               166                2,824               23,620
+Mild, % of targets                    2.07          2.48          1.20          2.03              1.03              2.68                 1.48                 3.97
+Severe, % of targets                  0.64          0.76          0.40          0.63              0.46              1.32                 0.70                 3.32
+HbA1c (%), mean (SD)           9.12 (0.98)   8.93 (1.03)   9.16 (1.03)   9.10 (0.99)       7.69 (1.71)       8.46 (2.22)          7.01 (1.24)          7.51 (1.30)
+
+Predicting 'non-hypoglycaemic' for every development sample gives accuracy 0.9676
+
+Training
+                         epochs trained  best epoch  dev loss at best epoch  dev accuracy at best epoch  final learning rate  steps clipped, mean over epochs (%)  training hours
+early_stop_val_accuracy            21.0        11.0                0.075714                    0.970909                  NaN                                  NaN        1.237269
+early_stop_val_loss                21.0        11.0                0.075714                    0.970909                  NaN                                  NaN       15.136825
+
+AUC (%) compared with Shao et al.
+                                                   AUC mild, DeLong 95% CI AUC severe, DeLong 95% CI AUC mild, patient-bootstrap 95% CI AUC severe, patient-bootstrap 95% CI
+source                                                                                                                                                                      
+Shao et al.: primary test set (China, mostly T2D)      97.22 (96.78-97.66)       99.64 (99.53-99.76)                                  -                                    -
+Shao et al.: validation set, all (US)                  94.61 (94.51-94.71)       96.40 (96.25-96.55)                                  -                                    -
+Shao et al.: validation set, T1D (US)                  93.49 (93.38-93.61)       95.89 (95.73-96.05)                                  -                                    -
+Shao et al.: validation set, T2D (US)                  96.83 (96.66-97.01)       97.65 (97.27-98.04)                                  -                                    -
+This study: CITY test set, early_stop_val_accuracy     98.11 (98.04-98.19)       99.11 (98.97-99.26)                98.11 (97.66-98.46)                  99.11 (98.47-99.48)
+This study: CITY test set, early_stop_val_loss         98.11 (98.04-98.19)       99.11 (98.97-99.26)                98.11 (97.66-98.46)                  99.11 (98.47-99.48)
+This study: CITY test set, last_reading                                  -       98.65 (98.50-98.80)                                  -                  98.65 (97.87-99.11)
+
+AUC difference against early_stop_val_accuracy (percentage points)
+                              AUC difference  95% CI low  95% CI high  resamples with higher AUC (%)
+model               target                                                                          
+early_stop_val_loss mild                0.00        0.00         0.00                            0.0
+                    severe              0.00        0.00         0.00                            0.0
+                    below_70            0.00        0.00         0.00                            0.0
+last_reading        severe             -0.47       -0.73        -0.31                            0.0
+                    below_70           -0.64       -0.81        -0.49                            0.0
+
+Specificity at fixed sensitivity (%)
+                                                   mild: sensitivity    mild: specificity mild: sensitivity, dev threshold mild: specificity, dev threshold severe: sensitivity  severe: specificity severe: sensitivity, dev threshold severe: specificity, dev threshold
+source                                                                                                                                                                                                                                                                    
+Shao et al.: validation set, all (US)                          90.00                88.43                                -                                -               95.00                87.34                                  -                                  -
+This study: CITY test set, early_stop_val_accuracy             90.00  95.95 (94.86-96.76)                            88.67                            96.31               95.01  97.32 (95.66-98.01)                              96.23                              96.63
+This study: CITY test set, early_stop_val_loss                 90.00  95.95 (94.86-96.76)                            88.67                            96.31               95.01  97.32 (95.66-98.01)                              96.23                              96.63
+This study: CITY test set, last_reading                            -                    -                                -                                -               95.09  93.79 (90.89-95.73)                              96.28                              92.75
+
+Precision and false positives
+                                          prevalence (%)  AP (%)  target sensitivity (%)  precision, test threshold (%)  sensitivity, dev threshold (%)  precision, dev threshold (%)  false positives per patient-day, dev threshold
+model                   target   view                                                                                                                                                                                                
+early_stop_val_accuracy mild     all                1.20   38.02                    90.0                          21.23                           88.67                         22.61                                           10.49
+                                 not_low            0.73   25.36                    90.0                          12.58                           89.26                         13.14                                           12.19
+                        severe   all                0.40   54.88                    95.0                          12.46                           96.23                         10.27                                            9.68
+                                 not_low            0.09    7.92                    95.0                           0.93                           95.09                          0.92                                           25.66
+                        below_70 all                1.60   58.70                    90.0                          32.27                           89.05                         33.31                                            8.21
+                                 not_low            0.82   30.13                    90.0                          14.59                           89.03                         15.28                                           11.44
+early_stop_val_loss     mild     all                1.20   38.02                    90.0                          21.23                           88.67                         22.61                                           10.49
+                                 not_low            0.73   25.36                    90.0                          12.58                           89.26                         13.14                                           12.19
+                        severe   all                0.40   54.88                    95.0                          12.46                           96.23                         10.27                                            9.68
+                                 not_low            0.09    7.92                    95.0                           0.93                           95.09                          0.92                                           25.66
+                        below_70 all                1.60   58.70                    90.0                          32.27                           89.05                         33.31                                            8.21
+                                 not_low            0.82   30.13                    90.0                          14.59                           89.03                         15.28                                           11.44
+last_reading            severe   all                0.40   48.76                    95.0                           5.79                           96.28                          5.06                                           20.79
+                                 not_low            0.09    2.19                    95.0                           0.60                           95.75                          0.56                                           42.85
+                        below_70 all                1.60   51.14                    90.0                          21.15                           90.88                         20.52                                           16.21
+                                 not_low            0.82   19.85                    90.0                           8.76                           91.02                          8.28                                           23.38
+
+Results in C:\Users\kanci\OneDrive\Dokumenty\GitHub\CGM Prediction\results\shao_replication

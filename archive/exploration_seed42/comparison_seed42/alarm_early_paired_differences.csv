@@ -1,0 +1,16 @@
+comparison,early detection target,alarm rule,metric,difference,95% CI low,95% CI high,resamples where first is higher (%)
+Random forest (Dave) - BiLSTM (Shao),0.7,every_reading,false_alarms_per_day,0.202,0.131,0.278,100.0
+Random forest (Dave) - BiLSTM (Shao),0.7,every_reading,alarm_precision,-2.709,-3.884,-1.666,0.0
+Random forest (Dave) - BiLSTM (Shao),0.7,every_reading,detected_15_min_ahead,0.65,-1.726,3.428,67.9
+"Random forest, Raw 6 h + context - BiLSTM (Shao)",0.7,every_reading,false_alarms_per_day,0.899,0.701,1.117,100.0
+"Random forest, Raw 6 h + context - BiLSTM (Shao)",0.7,every_reading,alarm_precision,-10.845,-12.35,-9.32,0.0
+"Random forest, Raw 6 h + context - BiLSTM (Shao)",0.7,every_reading,detected_15_min_ahead,-1.381,-3.579,1.068,12.5
+"Random forest (Dave) - Random forest, Raw 6 h + context",0.7,every_reading,false_alarms_per_day,-0.697,-0.874,-0.548,0.0
+"Random forest (Dave) - Random forest, Raw 6 h + context",0.7,every_reading,alarm_precision,8.136,7.452,8.724,100.0
+"Random forest (Dave) - Random forest, Raw 6 h + context",0.7,every_reading,detected_15_min_ahead,2.031,0.087,4.059,97.7
+Random forest (Dave) - Slope extrapolation,0.7,every_reading,false_alarms_per_day,-1.667,-2.212,-1.264,0.0
+Random forest (Dave) - Slope extrapolation,0.7,every_reading,alarm_precision,18.012,16.642,19.338,100.0
+Random forest (Dave) - Slope extrapolation,0.7,every_reading,detected_15_min_ahead,-1.462,-4.997,2.336,24.0
+Slope extrapolation - Last reading,0.7,every_reading,false_alarms_per_day,-3.065,-3.911,-2.257,0.0
+Slope extrapolation - Last reading,0.7,every_reading,alarm_precision,8.875,6.965,11.227,100.0
+Slope extrapolation - Last reading,0.7,every_reading,detected_15_min_ahead,-3.331,-8.645,1.863,10.3

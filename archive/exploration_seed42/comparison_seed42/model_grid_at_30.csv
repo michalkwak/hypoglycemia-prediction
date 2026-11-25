@@ -1,0 +1,13 @@
+,"at_30, not_low, AUC (95% CI)",Dave features,Dave features + context,Raw 6 h + context
+auc,Logistic regression,97.96 (97.28-98.47),97.95 (97.26-98.47),98.03 (97.39-98.51)
+auc,Random forest,98.40 (97.85-98.81),98.26 (97.65-98.74),98.16 (97.45-98.65)
+auc,XGBoost,98.51 (97.99-98.88),98.48 (97.95-98.86),98.41 (97.85-98.82)
+auc,BiLSTM,-,-,98.33 (97.75-98.76)
+auc,Slope extrapolation,97.62 (96.83-98.24),-,-
+auc,Last reading,96.84 (95.87-97.56),-,-
+average_precision,Logistic regression,27.39 (23.72-31.97),27.37 (23.58-31.87),26.66 (23.06-30.92)
+average_precision,Random forest,33.72 (29.42-38.33),32.41 (28.17-36.87),29.31 (25.45-33.43)
+average_precision,XGBoost,33.30 (29.12-37.77),32.57 (28.25-37.25),31.88 (27.54-36.89)
+average_precision,BiLSTM,-,-,30.23 (26.18-34.68)
+average_precision,Slope extrapolation,20.35 (17.57-24.12),-,-
+average_precision,Last reading,17.55 (15.31-20.02),-,-

@@ -1,11 +1,11 @@
 """Reproduce Shao et al.'s BiLSTM on CITY and compare it with the paper.
 
 Trains every run that has no saved probabilities yet (finished runs are loaded, interrupted runs resume from their
-checkpoint), then writes test metrics, comparison tables and figures to results/shao_replication/.
+checkpoint), then writes test metrics, comparison tables and figures to results/shao_replication_seed<N>/.
 
     python scripts/replicate_shao.py                # the paper's run and the loss-based run
     python scripts/replicate_shao.py --stabilised   # also the stabilised run (about 30-70 min on an RTX 3060)
-    python scripts/replicate_shao.py --smoke        # quick end-to-end check, written to results/shao_replication_smoke/
+    python scripts/replicate_shao.py --smoke        # quick end-to-end check, written to results/shao_replication_seed42_smoke/
 """
 import argparse
 from dataclasses import replace
@@ -13,7 +13,7 @@ from dataclasses import replace
 import numpy as np
 import pandas as pd
 
-from cgmhypo import bilstm, metrics
+from cgmhypo import bilstm, metrics, settings
 from cgmhypo.output import save_figure, save_table
 from cgmhypo.paths import results_dir
 from cgmhypo.replication import data as rd, evaluation as ev, figures
@@ -24,7 +24,9 @@ def main():
     parser.add_argument("--stabilised", action="store_true", help="also train and evaluate the stabilised run")
     parser.add_argument("--train-only", action="store_true", help="stop after training")
     parser.add_argument("--smoke", action="store_true", help="a few participants, 2 short epochs and 50 bootstrap resamples")
+    parser.add_argument("--seed", type=int, default=settings.SEED, help=f"seed of every random choice (default {settings.SEED})")
     args = parser.parse_args()
+    settings.SEED = args.seed
 
     runs = {**rd.RUNS, **(rd.STABILISED_RUNS if args.stabilised else {})}
     if args.smoke:

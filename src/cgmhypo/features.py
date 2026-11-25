@@ -43,3 +43,13 @@ def dave_features(readings, ends):
     features["hour"] = prediction_times.hour
     features["day"] = prediction_times.dayofweek
     return features[DAVE_FEATURES].astype(np.float32)
+
+
+SLOPE_READINGS = 4   # 15 min
+
+
+def recent_slope(readings, ends):
+    """Least-squares slope (mg/dL per min) of the last SLOPE_READINGS readings, assuming 5-min spacing."""
+    x = 5.0 * (np.arange(SLOPE_READINGS) - (SLOPE_READINGS - 1) / 2)
+    window = readings.window(ends, np.arange(-(SLOPE_READINGS - 1), 1)).astype(float)
+    return window @ x / (x @ x)

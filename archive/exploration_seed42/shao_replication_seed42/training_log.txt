@@ -1,0 +1,695 @@
+CITY tables: C:\Users\kanci\OneDrive\Dokumenty\GitHub\CGM Prediction\src\data\CITY\Data Tables
+Results: C:\Users\kanci\OneDrive\Dokumenty\GitHub\CGM Prediction\src\data\CITY\shao_bilstm_results
+PyTorch 2.14.0+cu130 on cuda
+                               count
+records in DeviceCGM.txt     8365951
+calibration records dropped    30541
+repeated timestamps dropped      171
+second copies dropped          48260
+CGM readings kept            8286979
+8,286,979 readings from 153 participants in 48,420 segments
+14,850 segments of at least 6 h hold 94.4% of the readings
+6,680,452 targets (80.6% of readings)
+Time from last input reading to target (min): {0.001: 29.9, 0.5: 30.0, 0.999: 30.1}
+                                CITY train  ... Shao validation, T1D
+Participants                           107  ...                  268
+Age (years), mean (SD)        17.28 (2.90)  ...        43.06 (12.85)
+Women, n (%)                    53 (49.53)  ...          140 (52.24)
+Non-hypoglycaemia targets        4,630,224  ...              660,111
+Mild hypoglycaemia targets          98,721  ...               28,287
+Severe hypoglycaemia targets        30,346  ...               23,620
+Mild, % of targets                    2.07  ...                 3.97
+Severe, % of targets                  0.64  ...                 3.32
+HbA1c (%), mean (SD)           9.12 (0.98)  ...          7.51 (1.30)
+
+[9 rows x 8 columns]
+Glucose standardised with mean 201.6 and SD 85.7 mg/dL
+{'train': '4,759,291 samples', 'dev': '1,059,195 samples', 'test': '861,966 samples'}
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 26 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 66 s
+  step 30,000/74,364, 79 s
+  step 35,000/74,364, 92 s
+  step 40,000/74,364, 105 s
+  step 45,000/74,364, 119 s
+  step 50,000/74,364, 132 s
+  step 55,000/74,364, 145 s
+  step 60,000/74,364, 158 s
+  step 65,000/74,364, 172 s
+  step 70,000/74,364, 185 s
+early_stop_val_accuracy epoch 1: train loss 0.0678, acc 0.9747 | dev loss 0.0824, acc 0.9688 | 210 s *
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 66 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 93 s
+  step 40,000/74,364, 106 s
+  step 45,000/74,364, 119 s
+  step 50,000/74,364, 133 s
+  step 55,000/74,364, 146 s
+  step 60,000/74,364, 160 s
+  step 65,000/74,364, 173 s
+  step 70,000/74,364, 186 s
+early_stop_val_accuracy epoch 2: train loss 0.0674, acc 0.9748 | dev loss 0.0762, acc 0.9700 | 211 s *
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 93 s
+  step 40,000/74,364, 106 s
+  step 45,000/74,364, 119 s
+  step 50,000/74,364, 133 s
+  step 55,000/74,364, 146 s
+  step 60,000/74,364, 159 s
+  step 65,000/74,364, 173 s
+  step 70,000/74,364, 186 s
+early_stop_val_accuracy epoch 3: train loss 0.0748, acc 0.9736 | dev loss 0.0785, acc 0.9689 | 211 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 133 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 160 s
+  step 65,000/74,364, 173 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 4: train loss 0.0687, acc 0.9743 | dev loss 0.0806, acc 0.9691 | 211 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 160 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 5: train loss 0.0704, acc 0.9740 | dev loss 0.0794, acc 0.9694 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 6: train loss 0.0691, acc 0.9743 | dev loss 0.0838, acc 0.9697 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 160 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 7: train loss 0.0732, acc 0.9739 | dev loss 0.0830, acc 0.9679 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 93 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 8: train loss 0.0727, acc 0.9733 | dev loss 0.0780, acc 0.9683 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 188 s
+early_stop_val_accuracy epoch 9: train loss 0.0733, acc 0.9731 | dev loss 0.0780, acc 0.9687 | 213 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 81 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 148 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 175 s
+  step 70,000/74,364, 188 s
+early_stop_val_accuracy epoch 10: train loss 0.0732, acc 0.9730 | dev loss 0.0787, acc 0.9671 | 213 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 66 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 93 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 133 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 160 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 11: train loss 0.0720, acc 0.9736 | dev loss 0.0757, acc 0.9709 | 212 s *
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 188 s
+early_stop_val_accuracy epoch 12: train loss 0.0740, acc 0.9737 | dev loss 0.0773, acc 0.9694 | 213 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 13: train loss 0.0815, acc 0.9728 | dev loss 0.0819, acc 0.9705 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 93 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 160 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 14: train loss 0.0877, acc 0.9731 | dev loss 0.0880, acc 0.9639 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 93 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 133 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 160 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 15: train loss 0.1272, acc 0.9701 | dev loss 0.0836, acc 0.9683 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 16: train loss 0.1414, acc 0.9692 | dev loss 0.0766, acc 0.9691 | 212 s
+  step 5,000/74,364, 14 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 81 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 17: train loss 0.1141, acc 0.9708 | dev loss 0.0815, acc 0.9698 | 213 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 93 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 18: train loss 0.1089, acc 0.9709 | dev loss 0.1028, acc 0.9680 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 19: train loss 0.0793, acc 0.9731 | dev loss 0.0848, acc 0.9684 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 93 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 160 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 20: train loss 0.0766, acc 0.9732 | dev loss 0.0929, acc 0.9680 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 160 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_accuracy epoch 21: train loss 0.0763, acc 0.9730 | dev loss 0.0929, acc 0.9675 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 188 s
+early_stop_val_loss epoch 1: train loss 0.0678, acc 0.9747 | dev loss 0.0824, acc 0.9688 | 213 s *
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 188 s
+early_stop_val_loss epoch 2: train loss 0.0674, acc 0.9748 | dev loss 0.0762, acc 0.9700 | 213 s *
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_loss epoch 3: train loss 0.0748, acc 0.9736 | dev loss 0.0785, acc 0.9689 | 213 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 93 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_loss epoch 4: train loss 0.0687, acc 0.9743 | dev loss 0.0806, acc 0.9691 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 120 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_loss epoch 5: train loss 0.0704, acc 0.9740 | dev loss 0.0794, acc 0.9694 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 81 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 148 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 175 s
+  step 70,000/74,364, 188 s
+early_stop_val_loss epoch 6: train loss 0.0691, acc 0.9743 | dev loss 0.0838, acc 0.9697 | 213 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_loss epoch 7: train loss 0.0732, acc 0.9739 | dev loss 0.0830, acc 0.9679 | 213 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 148 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 188 s
+early_stop_val_loss epoch 8: train loss 0.0727, acc 0.9733 | dev loss 0.0780, acc 0.9683 | 213 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 188 s
+early_stop_val_loss epoch 9: train loss 0.0733, acc 0.9731 | dev loss 0.0780, acc 0.9687 | 213 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 81 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 108 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 148 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 188 s
+early_stop_val_loss epoch 10: train loss 0.0732, acc 0.9730 | dev loss 0.0787, acc 0.9671 | 213 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 53 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 80 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 188 s
+early_stop_val_loss epoch 11: train loss 0.0720, acc 0.9736 | dev loss 0.0757, acc 0.9709 | 213 s *
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 81 s
+  step 35,000/74,364, 94 s
+  step 40,000/74,364, 107 s
+  step 45,000/74,364, 121 s
+  step 50,000/74,364, 134 s
+  step 55,000/74,364, 147 s
+  step 60,000/74,364, 161 s
+  step 65,000/74,364, 174 s
+  step 70,000/74,364, 187 s
+early_stop_val_loss epoch 12: train loss 0.0740, acc 0.9737 | dev loss 0.0773, acc 0.9694 | 212 s
+  step 5,000/74,364, 13 s
+  step 10,000/74,364, 27 s
+  step 15,000/74,364, 40 s
+  step 20,000/74,364, 54 s
+  step 25,000/74,364, 67 s
+  step 30,000/74,364, 81 s
+  step 35,000/74,364, 47763 s
+  step 40,000/74,364, 47778 s
+  step 45,000/74,364, 47791 s
+  step 50,000/74,364, 47805 s
+  step 55,000/74,364, 47818 s
+  step 60,000/74,364, 47831 s
+  step 65,000/74,364, 47844 s
+  step 70,000/74,364, 47858 s
+early_stop_val_loss epoch 13: train loss 0.0815, acc 0.9728 | dev loss 0.0819, acc 0.9705 | 48562 s
+  step 5,000/74,364, 1431 s
+  step 10,000/74,364, 1444 s
+  step 15,000/74,364, 1457 s
+  step 20,000/74,364, 1470 s
+  step 25,000/74,364, 1484 s
+  step 30,000/74,364, 1497 s
+  step 35,000/74,364, 1510 s
+  step 40,000/74,364, 1523 s
+  step 45,000/74,364, 1536 s
+  step 50,000/74,364, 1550 s
+  step 55,000/74,364, 1563 s
+  step 60,000/74,364, 1577 s
+  step 65,000/74,364, 1591 s
+  step 70,000/74,364, 1605 s
+early_stop_val_loss epoch 14: train loss 0.0877, acc 0.9731 | dev loss 0.0880, acc 0.9639 | 1632 s
+  step 5,000/74,364, 14 s
+  step 10,000/74,364, 29 s
+  step 15,000/74,364, 43 s
+  step 20,000/74,364, 57 s
+  step 25,000/74,364, 72 s
+  step 30,000/74,364, 87 s
+  step 35,000/74,364, 102 s
+  step 40,000/74,364, 117 s
+  step 45,000/74,364, 132 s
+  step 50,000/74,364, 147 s
+  step 55,000/74,364, 162 s
+  step 60,000/74,364, 177 s
+  step 65,000/74,364, 192 s
+  step 70,000/74,364, 207 s
+early_stop_val_loss epoch 15: train loss 0.1272, acc 0.9701 | dev loss 0.0836, acc 0.9683 | 237 s
+  step 5,000/74,364, 15 s
+  step 10,000/74,364, 31 s
+  step 15,000/74,364, 46 s
+  step 20,000/74,364, 61 s
+  step 25,000/74,364, 77 s
+  step 30,000/74,364, 92 s
+  step 35,000/74,364, 108 s
+  step 40,000/74,364, 123 s
+  step 45,000/74,364, 139 s
+  step 50,000/74,364, 157 s
+  step 55,000/74,364, 172 s
+  step 60,000/74,364, 188 s
+  step 65,000/74,364, 204 s
+  step 70,000/74,364, 220 s
+early_stop_val_loss epoch 16: train loss 0.1414, acc 0.9692 | dev loss 0.0766, acc 0.9691 | 250 s
+  step 5,000/74,364, 16 s
+  step 10,000/74,364, 31 s
+  step 15,000/74,364, 47 s
+  step 20,000/74,364, 63 s
+  step 25,000/74,364, 79 s
+  step 30,000/74,364, 95 s
+  step 35,000/74,364, 111 s
+  step 40,000/74,364, 127 s
+  step 45,000/74,364, 143 s
+  step 50,000/74,364, 159 s
+  step 55,000/74,364, 175 s
+  step 60,000/74,364, 191 s
+  step 65,000/74,364, 207 s
+  step 70,000/74,364, 223 s
+early_stop_val_loss epoch 17: train loss 0.1141, acc 0.9708 | dev loss 0.0815, acc 0.9698 | 254 s
+  step 5,000/74,364, 16 s
+  step 10,000/74,364, 32 s
+  step 15,000/74,364, 48 s
+  step 20,000/74,364, 64 s
+  step 25,000/74,364, 80 s
+  step 30,000/74,364, 96 s
+  step 35,000/74,364, 112 s
+  step 40,000/74,364, 128 s
+  step 45,000/74,364, 144 s
+  step 50,000/74,364, 160 s
+  step 55,000/74,364, 175 s
+  step 60,000/74,364, 191 s
+  step 65,000/74,364, 207 s
+  step 70,000/74,364, 223 s
+early_stop_val_loss epoch 18: train loss 0.1089, acc 0.9709 | dev loss 0.1028, acc 0.9680 | 254 s
+  step 5,000/74,364, 16 s
+  step 10,000/74,364, 31 s
+  step 15,000/74,364, 47 s
+  step 20,000/74,364, 63 s
+  step 25,000/74,364, 79 s
+  step 30,000/74,364, 94 s
+  step 35,000/74,364, 110 s
+  step 40,000/74,364, 126 s
+  step 45,000/74,364, 141 s
+  step 50,000/74,364, 157 s
+  step 55,000/74,364, 173 s
+  step 60,000/74,364, 189 s
+  step 65,000/74,364, 204 s
+  step 70,000/74,364, 220 s
+early_stop_val_loss epoch 19: train loss 0.0793, acc 0.9731 | dev loss 0.0848, acc 0.9684 | 251 s
+  step 5,000/74,364, 16 s
+  step 10,000/74,364, 32 s
+  step 15,000/74,364, 47 s
+  step 20,000/74,364, 63 s
+  step 25,000/74,364, 78 s
+  step 30,000/74,364, 94 s
+  step 35,000/74,364, 110 s
+  step 40,000/74,364, 125 s
+  step 45,000/74,364, 141 s
+  step 50,000/74,364, 157 s
+  step 55,000/74,364, 172 s
+  step 60,000/74,364, 188 s
+  step 65,000/74,364, 204 s
+  step 70,000/74,364, 220 s
+early_stop_val_loss epoch 20: train loss 0.0766, acc 0.9732 | dev loss 0.0929, acc 0.9680 | 250 s
+  step 5,000/74,364, 16 s
+  step 10,000/74,364, 31 s
+  step 15,000/74,364, 47 s
+  step 20,000/74,364, 63 s
+  step 25,000/74,364, 79 s
+  step 30,000/74,364, 94 s
+  step 35,000/74,364, 110 s
+  step 40,000/74,364, 126 s
+  step 45,000/74,364, 141 s
+  step 50,000/74,364, 157 s
+  step 55,000/74,364, 173 s
+  step 60,000/74,364, 188 s
+  step 65,000/74,364, 204 s
+  step 70,000/74,364, 220 s
+early_stop_val_loss epoch 21: train loss 0.0763, acc 0.9730 | dev loss 0.0929, acc 0.9675 | 251 s
+Predicting 'non-hypoglycaemic' for every development sample gives accuracy 0.9676
+                              monitor  ... training hours
+early_stop_val_accuracy  val_accuracy  ...       1.237269
+early_stop_val_loss          val_loss  ...      15.136825
+
+[2 rows x 6 columns]
+Evaluated in 240 s
+                                    auc  ...  dev_threshold_specificity
+model                   target           ...                           
+early_stop_val_accuracy mild      98.11  ...                      96.31
+                        severe    99.11  ...                      96.63
+                        below_70  98.56  ...                      97.10
+early_stop_val_loss     mild      98.11  ...                      96.31
+                        severe    99.11  ...                      96.63
+                        below_70  98.56  ...                      97.10
+last_reading            severe    98.65  ...                      92.75
+                        below_70  97.92  ...                      94.28
+
+[8 rows x 12 columns]
+                                                   AUC mild, DeLong 95% CI  ... AUC severe, patient-bootstrap 95% CI
+source                                                                      ...                                     
+Shao et al.: primary test set (China, mostly T2D)      97.22 (96.78-97.66)  ...                                    -
+Shao et al.: validation set, all (US)                  94.61 (94.51-94.71)  ...                                    -
+Shao et al.: validation set, T1D (US)                  93.49 (93.38-93.61)  ...                                    -
+Shao et al.: validation set, T2D (US)                  96.83 (96.66-97.01)  ...                                    -
+This study: CITY test set, early_stop_val_accuracy     98.11 (98.04-98.19)  ...                  99.11 (98.47-99.48)
+This study: CITY test set, early_stop_val_loss         98.11 (98.04-98.19)  ...                  99.11 (98.47-99.48)
+This study: CITY test set, last_reading                                  -  ...                  98.65 (97.87-99.11)
+
+[7 rows x 4 columns]
+                                                   mild: sensitivity  ... severe: specificity, dev threshold
+source                                                                ...                                   
+Shao et al.: validation set, all (US)                          90.00  ...                                  -
+This study: CITY test set, early_stop_val_accuracy             90.00  ...                              96.63
+This study: CITY test set, early_stop_val_loss                 90.00  ...                              96.63
+This study: CITY test set, last_reading                            -  ...                              92.75
+
+[4 rows x 8 columns]

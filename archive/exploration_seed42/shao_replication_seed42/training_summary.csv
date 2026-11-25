@@ -1,0 +1,3 @@
+,epochs trained,best epoch,dev loss at best epoch,dev accuracy at best epoch,final learning rate,"steps clipped, mean over epochs (%)",training hours
+early_stop_val_accuracy,21.0,11.0,0.0757138207554817,0.9709089994430542,,,1.2372685522503324
+early_stop_val_loss,21.0,11.0,0.0757138207554817,0.9709089994430542,,,15.13682545522849

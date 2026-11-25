@@ -8,13 +8,13 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from . import settings
 from .city import to_minutes
 
 GAP_MINUTES = 7.5        # a longer interval means at least one 5-min reading is missing
 STEP_MINUTES = 5
 HYPO_MG_DL = 70          # hypoglycaemia: below 70 mg/dL
 SEVERE_MG_DL = 54        # level 2 hypoglycaemia: below 54 mg/dL
-SEED = 42
 SPLIT_FRACTIONS = {"train": 0.70, "dev": 0.15, "test": 0.15}
 
 
@@ -66,9 +66,9 @@ def hypo_class(values, mild_includes_70=False):
     return np.where(values < SEVERE_MG_DL, 2, np.where(mild, 1, 0)).astype(np.int8)
 
 
-def split_participants(patient_ids, fractions=SPLIT_FRACTIONS, seed=SEED):
+def split_participants(patient_ids, fractions=SPLIT_FRACTIONS, seed=None):
     """Random participant-level split, as a Series from PtID to split name. Nobody appears in two splits."""
-    shuffled = np.random.default_rng(seed).permutation(np.asarray(patient_ids))
+    shuffled = np.random.default_rng(settings.seed(seed)).permutation(np.asarray(patient_ids))
     n_train = round(fractions["train"] * len(shuffled))
     n_dev = round(fractions["dev"] * len(shuffled))
     split_of = pd.Series("test", index=shuffled)

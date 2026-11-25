@@ -6,11 +6,14 @@ from sklearn.metrics import precision_recall_curve
 
 from ..alarms import ALARM_RULES
 from ..plotting import CATEGORICAL, INK, MUTED_INK, apply_style
-from .alarm_simulation import EPISODE_TARGET_SENSITIVITY
+from .alarm_simulation import EARLY_PRIMARY, EPISODE_TARGET_SENSITIVITY
 from .data import ALARM_TARGET, DAVE_WINDOWS, TARGETS
-from .evaluation import MODEL_LABELS, MODELS, VIEWS, model_scores, view_mask
+from .evaluation import MODEL_LABELS, VIEWS, model_scores, positives, view_mask
+from .models import CORE_MODELS as MODELS, FAMILY_LABELS, FEATURE_SETS, MODELS as MODEL_SPECS
 
 MODEL_COLORS = {"bilstm": "#2a78d6", "random_forest": "#eb6834", "last_reading": "#1baf7a"}   # categorical slots 1-3
+FAMILY_COLORS = {"logistic": "#eda100", "random_forest": "#eb6834", "xgboost": "#e87ba4", "bilstm": "#2a78d6", "reference": "#1baf7a"}
+FEATURE_MARKERS = {"dave": "o", "dave_context": "s", "raw_context": "^", None: "D"}
 TARGET_COLORS = dict(zip(TARGETS, CATEGORICAL))
 POLICY_COLORS = dict(zip(ALARM_RULES, ["#b3abee", "#8a7de3", "#6250d6", "#3d2f9e"]))   # one hue, light to dark = stricter
 
@@ -52,6 +55,9 @@ def windows_auc_ap(metrics):
             ax.set_title(f"{label}, view: {view}", loc="left")
             if row == 1:
                 ax.set_xlabel("Prediction window (min ahead)")
+    if not axes[0, 0].lines:   # no model was trained for all of Dave et al.'s windows
+        plt.close(fig)
+        return None
     axes[0, 0].legend(fontsize=8)
     fig.suptitle("Dave et al.'s interval windows on CITY test participants (patient-bootstrap 95% CIs)", x=0.01, ha="left", color=INK)
     return fig
@@ -84,7 +90,7 @@ def precision_recall(results_dir, tables, metrics):
 
 def alarm_rules(alarm_results, alarm_curves):
     """False alarms per patient-day against episode detection on the test participants, per model and rule."""
-    plotted = [model for model in MODELS if (alarm_curves["model"] == model).any()]
+    plotted = list(dict.fromkeys(alarm_curves["model"]))
     if not plotted:
         return None
     apply_style()
@@ -108,4 +114,102 @@ def alarm_rules(alarm_results, alarm_curves):
     axes[0, 0].set_ylabel("False alarms per patient-day")
     axes[0, 0].legend(fontsize=8)
     fig.suptitle("Alarm rules on test participants (dots: threshold set for 90% episode detection on dev)", x=0.01, ha="left", color=INK)
+    return fig
+
+
+def model_grid(metrics, target, view):
+    """AUC and AP with patient-bootstrap CIs for every model: colour = model family, marker = input representation."""
+    apply_style()
+    indexed = metrics.set_index(["model", "target", "view"])
+    names = [name for name in MODEL_SPECS if (name, target, view) in indexed.index]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 0.42 * len(names) + 1.4), constrained_layout=True, sharey=True)
+    positions = np.arange(len(names))[::-1]
+    for ax, (metric, label) in zip(axes, [("auc", "AUC"), ("average_precision", "Average precision")]):
+        for y, name in zip(positions, names):
+            spec, r = MODEL_SPECS[name], indexed.loc[(name, target, view)]
+            ax.errorbar(100 * r[metric], y, xerr=[[100 * (r[metric] - r[f"{metric}_bootstrap_low"])], [100 * (r[f"{metric}_bootstrap_high"] - r[metric])]],
+                        color=FAMILY_COLORS[spec.family], marker=FEATURE_MARKERS[spec.features], markersize=7, capsize=3, linewidth=2)
+        ax.set_xlabel(f"{label} (%)")
+        ax.set_title(label, loc="left")
+    axes[0].set_yticks(positions, [MODEL_LABELS[name] for name in names])
+    handles = [plt.Line2D([], [], color=color, linewidth=2, label=FAMILY_LABELS.get(family, "Reference")) for family, color in FAMILY_COLORS.items()]
+    handles += [plt.Line2D([], [], color=MUTED_INK, linestyle="none", marker=FEATURE_MARKERS[f], label=FEATURE_SETS[f]) for f in FEATURE_SETS]
+    axes[1].legend(handles=handles, fontsize=8, loc="lower left")
+    fig.suptitle(f"All models, {target}, view {view} (patient-bootstrap 95% CIs)", x=0.01, ha="left", color=INK)
+    return fig
+
+
+def calibration(results_dir, tables, models, target, view="all", n_bins=20):
+    """Mean predicted probability against the observed rate in quantile bins of the prediction (log scales)."""
+    apply_style()
+    mask = view_mask(tables["test"], view)
+    y = positives(tables["test"], target)[mask]
+    fig, ax = plt.subplots(figsize=(6, 5.5), constrained_layout=True)
+    plotted = 0
+    for name in models:
+        p = model_scores(results_dir, tables, name, target, "test")
+        if p is None or not MODEL_SPECS[name].probabilistic:
+            continue
+        p = p[mask]
+        bins = np.minimum(np.searchsorted(np.quantile(p, np.linspace(0, 1, n_bins + 1)[1:-1]), p, side="right"), n_bins - 1)
+        counts = np.bincount(bins, minlength=n_bins)
+        keep = counts > 0
+        predicted = np.bincount(bins, weights=p, minlength=n_bins)[keep] / counts[keep]
+        observed = np.bincount(bins, weights=y, minlength=n_bins)[keep] / counts[keep]
+        ax.plot(predicted, np.maximum(observed, 1e-5), color=CATEGORICAL[plotted % len(CATEGORICAL)], linewidth=2, marker="o", markersize=4, label=MODEL_LABELS[name])
+        plotted += 1
+    ax.plot([1e-5, 1], [1e-5, 1], color=MUTED_INK, linewidth=1, linestyle=":", label="perfect calibration")
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlim(1e-5, 1)
+    ax.set_ylim(1e-5, 1)
+    ax.set_xlabel("Mean predicted probability")
+    ax.set_ylabel("Observed rate")
+    ax.set_title(f"Calibration, {target}, view {view} ({n_bins} quantile bins)", loc="left")
+    ax.legend(fontsize=8)
+    return fig
+
+
+def early_detection(alarm_curves, early_results, rule=EARLY_PRIMARY[1]):
+    """False alarms per patient-day against episodes detected at least 15 min ahead on the test participants, for
+    one alarm rule. Dots: thresholds set on the development participants for each early-detection target."""
+    apply_style()
+    fig, ax = plt.subplots(figsize=(7.5, 5), constrained_layout=True)
+    for i, model in enumerate(dict.fromkeys(alarm_curves["model"])):
+        color = CATEGORICAL[i % len(CATEGORICAL)]
+        curve = alarm_curves[(alarm_curves["model"] == model) & (alarm_curves["policy"] == rule)].sort_values("detected_15_min_ahead")
+        ax.plot(100 * curve["detected_15_min_ahead"], curve["false_alarms_per_day"], color=color, linewidth=2, label=MODEL_LABELS[model])
+        chosen = early_results[(early_results["model"] == MODEL_LABELS[model]) & (early_results["alarm rule"] == rule)
+                               & early_results["target reached on dev"].astype(bool)]
+        ax.plot(100 * chosen["detected_15_min_ahead"], chosen["false_alarms_per_day"], linestyle="none", marker="o", markersize=7,
+                color=color, markeredgecolor=INK, markeredgewidth=1)
+    ax.set_yscale("log")
+    ax.yaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+    ax.set_xlim(0, 100)
+    ax.set_xlabel("Test episodes detected at least 15 min ahead (%)")
+    ax.set_ylabel("False alarms per patient-day")
+    ax.set_title(f"Early warning vs. false alarms, rule {rule} (dots: 50/70/90 % dev targets)", loc="left")
+    ax.legend(fontsize=8)
+    return fig
+
+
+def cv_folds(metrics, target, view, folds):
+    """Per-fold AUC and AP (small dots) and the pooled value with its participant-bootstrap CI, for every model."""
+    apply_style()
+    indexed = metrics.set_index(["model", "target", "view"])
+    names = [name for name in MODEL_SPECS if (name, target, view) in indexed.index]
+    fig, axes = plt.subplots(1, 2, figsize=(11, 0.42 * len(names) + 1.4), constrained_layout=True, sharey=True)
+    positions = np.arange(len(names))[::-1]
+    for ax, (metric, label) in zip(axes, [("auc", "AUC"), ("average_precision", "Average precision")]):
+        for y, name in zip(positions, names):
+            spec, r = MODEL_SPECS[name], indexed.loc[(name, target, view)]
+            color = FAMILY_COLORS[spec.family]
+            ax.plot([100 * r[f"fold{k}_{metric}"] for k in folds], [y] * len(folds), linestyle="none", marker="o", markersize=4,
+                    color=color, alpha=0.45)
+            ax.errorbar(100 * r[metric], y, xerr=[[100 * (r[metric] - r[f"{metric}_bootstrap_low"])], [100 * (r[f"{metric}_bootstrap_high"] - r[metric])]],
+                        color=color, marker=FEATURE_MARKERS[spec.features], markersize=8, capsize=3, linewidth=2, markeredgecolor=INK)
+        ax.set_xlabel(f"{label} (%)")
+        ax.set_title(label, loc="left")
+    axes[0].set_yticks(positions, [MODEL_LABELS[name] for name in names])
+    fig.suptitle(f"Cross-validation, {target}, view {view}: per-fold values (dots) and pooled with 95% CI", x=0.01, ha="left", color=INK)
     return fig

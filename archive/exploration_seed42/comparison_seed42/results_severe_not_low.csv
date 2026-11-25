@@ -1,0 +1,13 @@
+target,model,prevalence,AUC (95% CI),AP (95% CI),sensitivity,specificity,precision,false positives per patient-day
+severe_within_0_30,BiLSTM (Shao),0.10,98.50 (97.25-99.24),15.68 (11.82-20.61),90.7,97.2,3.2,7.9
+severe_within_0_30,Random forest (Dave),0.10,98.70 (98.05-99.17),11.19 (8.35-15.04),90.3,97.2,3.2,8.0
+severe_within_0_30,"Random forest, Dave features + context",0.10,98.42 (97.27-99.12),9.96 (7.28-13.48),90.6,97.1,3.1,8.1
+severe_within_0_30,"Random forest, Raw 6 h + context",0.10,98.17 (97.21-98.93),10.25 (7.14-14.95),88.9,96.3,2.4,10.4
+severe_within_0_30,"XGBoost, Dave features",0.10,98.67 (97.80-99.22),12.01 (9.11-15.87),90.6,97.2,3.2,7.9
+severe_within_0_30,"XGBoost, Dave features + context",0.10,98.61 (97.60-99.20),11.32 (8.46-15.17),90.0,97.3,3.3,7.8
+severe_within_0_30,"XGBoost, Raw 6 h + context",0.10,98.48 (97.00-99.24),13.28 (9.76-17.90),89.5,97.4,3.4,7.5
+severe_within_0_30,"Logistic regression, Dave features",0.10,98.18 (96.72-99.03),13.13 (9.99-16.57),91.3,95.8,2.2,11.8
+severe_within_0_30,"Logistic regression, Dave features + context",0.10,98.17 (96.72-99.03),13.15 (10.03-16.57),90.9,95.9,2.2,11.7
+severe_within_0_30,"Logistic regression, Raw 6 h + context",0.10,98.17 (96.72-99.02),13.12 (10.25-16.46),90.7,95.9,2.2,11.7
+severe_within_0_30,Slope extrapolation,0.10,98.21 (96.68-99.05),7.88 (6.09-10.01),91.6,96.1,2.4,11.1
+severe_within_0_30,Last reading,0.10,96.41 (94.94-97.64),2.95 (2.18-3.86),91.4,91.7,1.1,23.6
