@@ -23,14 +23,15 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import StandardScaler
 
-SEED = 42
+from . import settings
+
 RF_PARAMETERS = {
     "n_estimators": 300, "min_samples_leaf": 20, "max_samples": 500_000,
-    "bootstrap": True, "n_jobs": -1, "random_state": SEED,
+    "bootstrap": True, "n_jobs": -1,
 }
 XGB_PARAMETERS = {
     "n_estimators": 2000, "learning_rate": 0.05, "max_depth": 6, "subsample": 0.8, "colsample_bytree": 0.8,
-    "tree_method": "hist", "early_stopping_rounds": 50, "eval_metric": "logloss", "random_state": SEED, "n_jobs": -1,
+    "tree_method": "hist", "early_stopping_rounds": 50, "eval_metric": "logloss", "n_jobs": -1,
 }
 LOGISTIC_PARAMETERS = {"C": 1.0, "max_iter": 1000}
 SMOKE_PARAMETERS = {
@@ -48,6 +49,8 @@ def fit_and_predict(family, X_train, y_train, X_dev, y_dev, X_predict, parameter
     or absolute standardised coefficients (logistic regression).
     """
     parameters = dict(parameters or PARAMETERS[family])
+    if family in ("random_forest", "xgboost"):
+        parameters["random_state"] = settings.SEED
     if family == "random_forest":
         parameters["max_samples"] = min(parameters["max_samples"], len(y_train))
         model = RandomForestClassifier(max_features=math.isqrt(X_train.shape[1]), **parameters)

@@ -27,7 +27,7 @@ from .evaluation import MODEL_LABELS, model_scores
 
 EPISODE_TARGET_SENSITIVITY = 0.90
 N_THRESHOLDS = 60   # thresholds on the test curves of false alarms against detection
-ALARM_MODELS = ["bilstm", "random_forest", "random_forest_raw", "xgboost", "slope_extrapolation", "last_reading"]
+ALARM_MODELS = ["bilstm", "random_forest", "random_forest_raw", "xgboost", "logistic", "slope_extrapolation", "last_reading"]
 CI_METRICS = ["episode_sensitivity", "detected_15_min_ahead", "median_lead_minutes", "false_alarms_per_day", "alarm_precision"]
 PAIRED_RULE = "snooze_30"
 EARLY_TARGETS = [0.5, 0.7, 0.9]

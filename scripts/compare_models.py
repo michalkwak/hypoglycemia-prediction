@@ -1,12 +1,18 @@
 """Model families and input representations for hypoglycaemia prediction on identical CITY rows.
 
 Fits every model and target that has no saved probabilities yet, scores them on the test participants, runs the alarm
-simulation and writes tables and figures to results/comparison/.
+simulation and writes tables and figures to results/comparison_seed<N>/ (N: --seed, default 123).
 
     python scripts/compare_models.py                                  # everything
     python scripts/compare_models.py --models random_forest_raw       # train only this model (others are evaluated if present)
     python scripts/compare_models.py --models                         # train nothing; evaluate what exists
-    python scripts/compare_models.py --smoke                          # quick check, written to results/comparison_smoke/
+    python scripts/compare_models.py --smoke                          # quick check, written to results/comparison_seed42_smoke/
+    python scripts/compare_models.py --thesis                         # the thesis experiment
+
+--thesis trains only the models and targets of docs/analysis_plan_thesis.md: Dave et al.'s random forest, Shao et al.'s
+BiLSTM, XGBoost and logistic regression on Dave et al.'s features, on within_0_30, within_45_60 and at_30 (the two
+references need no training). They share the folder of the run's seed, so a later full run adds the remaining models
+without retraining these. A results folder refuses a second seed (see cgmhypo.paths.results_dir).
 
 The BiLSTM and Dave et al.'s random forest are trained for all six targets (the thesis comparison). The other models
 are trained for PAPER_TARGETS only, unless --targets is given.
@@ -16,7 +22,7 @@ from dataclasses import replace
 
 import pandas as pd
 
-from cgmhypo import bilstm, metrics, tabular
+from cgmhypo import bilstm, metrics, settings, tabular
 from cgmhypo.comparison import alarm_simulation, data as cd, evaluation as ev, figures, training
 from cgmhypo.comparison.models import CORE_MODELS, FEATURE_SETS, MODELS, TABULAR_MODELS
 from cgmhypo.output import save_figure, save_table
@@ -24,6 +30,7 @@ from cgmhypo.paths import RESULTS_DIR, results_dir
 
 PAPER_TARGETS = cd.PAPER_TARGETS
 TRAINABLE = ["bilstm", *TABULAR_MODELS]
+THESIS_MODELS = ["bilstm", "random_forest", "xgboost", "logistic"]
 
 
 def default_targets(model):
@@ -43,8 +50,14 @@ def main():
     parser.add_argument("--models", nargs="*", choices=TRAINABLE, default=TRAINABLE, help="models to train (none: only evaluate)")
     parser.add_argument("--targets", nargs="+", choices=list(cd.TARGETS), help="targets to train (default: per model, see above)")
     parser.add_argument("--train-only", action="store_true", help="stop after training")
+    parser.add_argument("--seed", type=int, default=settings.SEED, help=f"seed of every random choice (default {settings.SEED})")
+    parser.add_argument("--thesis", action="store_true", help=f"train only the thesis models ({', '.join(THESIS_MODELS)}) on {', '.join(PAPER_TARGETS)}")
     parser.add_argument("--smoke", action="store_true", help="a few participants, tiny models and 50 bootstrap resamples")
     args = parser.parse_args()
+    settings.SEED = args.seed
+    if args.thesis:
+        args.models = [m for m in THESIS_MODELS if m in args.models]
+        args.targets = args.targets or PAPER_TARGETS
 
     config, n_thresholds, smoke_parameters = bilstm.STABILISED, alarm_simulation.N_THRESHOLDS, {}
     if args.smoke:
@@ -52,11 +65,12 @@ def main():
         n_thresholds, smoke_parameters = 20, tabular.SMOKE_PARAMETERS
         metrics.N_BOOTSTRAP = 50
     out = results_dir(cd.EXPERIMENT, args.smoke)
+    print(f"Seed {settings.SEED}; results in {out}")
 
     data = cd.load(args.smoke)
     print(f"{len(data.readings):,} readings from {len(data.participants)} participants; {len(data.samples):,} prediction times")
     data.participants[["PtID", "split"]].to_csv(out / "split.csv", index=False)
-    replication_split = RESULTS_DIR / "shao_replication" / "split.csv"
+    replication_split = RESULTS_DIR / f"shao_replication_seed{settings.SEED}" / "split.csv"
     if replication_split.exists() and not args.smoke:
         replication = pd.read_csv(replication_split).set_index("PtID")["split"]
         assert (data.participants.set_index("PtID")["split"] == replication.reindex(data.participants["PtID"])).all()
@@ -90,6 +104,8 @@ def main():
     save_table(ev.dave_comparison(test_metrics), out / "comparison_with_dave.csv", "Comparison with Dave et al.")
     save_table(ev.results_table(test_metrics, "not_low", targets=["at_30", "within_0_30", "within_15_30"]),
                out / "label_definitions_not_low.csv", "Label definitions on identical rows (not_low)")
+    save_table(ev.evaluation_choices_table(test_metrics, [*THESIS_MODELS, "slope_extrapolation", "last_reading"]),
+               out / "evaluation_choices.csv", "Evaluation choices: label definition and view, same models and rows")
 
     # All models: representation x family grid, subgroups, calibration
     for target in PAPER_TARGETS:

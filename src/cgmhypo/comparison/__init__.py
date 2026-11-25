@@ -5,7 +5,7 @@ grid of input representation x model family with two untrained references (see c
 
 Prediction times: a CGM reading with 71 earlier and 12 later readings in the same segment, that is, 6 h of history
 including t and 60 min of complete future. Every model, target and metric uses exactly these rows.
-Split: participants 70/15/15 with the replication's seed (the same 107/23/23 participants).
+Split: participants 70/15/15 (107/23/23) with the run's seed (cgmhypo.settings).
 
 Targets (one reading = 5 min, hypoglycaemia = a reading below 70 mg/dL):
 - `within_0_15`, `within_15_30`, `within_30_45`, `within_45_60`: Dave et al.'s interval windows (their Table 3).

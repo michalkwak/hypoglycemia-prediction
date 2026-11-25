@@ -10,7 +10,8 @@
 import numpy as np
 import pandas as pd
 
-from .series import HYPO_MG_DL, SEED, STEP_MINUTES
+from . import settings
+from .series import HYPO_MG_DL, STEP_MINUTES
 
 NEAR_MISS_MG_DL = 80
 ALARM_LEAD_STEPS = 6   # an episode is detected if an alarm fired 5-30 min before its onset
@@ -105,13 +106,13 @@ def alarm_outcomes(fired, setup):
             **_summary(detected, lead, true_alarms, setup["near_miss"][fired], setup["days"], ones_episodes, ones_alarms)}
 
 
-def alarm_bootstrap(fired, setup, n_resamples, seed=SEED):
+def alarm_bootstrap(fired, setup, n_resamples, seed=None):
     """Alarm metrics per resample of participants. The resamples are the same as in metrics.patient_bootstrap for
     the same participants, so they are paired across models and with the AUC bootstrap."""
     detected, lead, true_alarms = alarm_events(fired, setup)
     near_miss, alarm_codes = setup["near_miss"][fired], setup["codes"][fired]
     n = len(setup["patient_days"])
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(settings.seed(seed))
     resamples = []
     for _ in range(n_resamples):
         weights = np.bincount(rng.integers(0, n, n), minlength=n).astype(float)

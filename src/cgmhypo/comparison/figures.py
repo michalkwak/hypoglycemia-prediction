@@ -55,6 +55,9 @@ def windows_auc_ap(metrics):
             ax.set_title(f"{label}, view: {view}", loc="left")
             if row == 1:
                 ax.set_xlabel("Prediction window (min ahead)")
+    if not axes[0, 0].lines:   # no model was trained for all of Dave et al.'s windows
+        plt.close(fig)
+        return None
     axes[0, 0].legend(fontsize=8)
     fig.suptitle("Dave et al.'s interval windows on CITY test participants (patient-bootstrap 95% CIs)", x=0.01, ha="left", color=INK)
     return fig

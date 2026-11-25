@@ -1,0 +1,5 @@
+source,mild: sensitivity,mild: specificity,"mild: sensitivity, dev threshold","mild: specificity, dev threshold",severe: sensitivity,severe: specificity,"severe: sensitivity, dev threshold","severe: specificity, dev threshold"
+"Shao et al.: validation set, all (US)",90.00,88.43,-,-,95.00,87.34,-,-
+"This study: CITY test set, early_stop_val_accuracy",90.00,95.95 (94.86-96.76),88.67,96.31,95.01,97.32 (95.66-98.01),96.23,96.63
+"This study: CITY test set, early_stop_val_loss",90.00,95.95 (94.86-96.76),88.67,96.31,95.01,97.32 (95.66-98.01),96.23,96.63
+"This study: CITY test set, last_reading",-,-,-,-,95.09,93.79 (90.89-95.73),96.28,92.75

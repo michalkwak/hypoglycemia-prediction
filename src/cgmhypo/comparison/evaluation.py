@@ -18,7 +18,7 @@ import pandas as pd
 from joblib import Parallel, delayed
 from sklearn.linear_model import LogisticRegression
 
-from .. import metrics as m
+from .. import metrics as m, settings
 from ..published import DAVE_PUBLISHED
 from ..series import HYPO_MG_DL, STEP_MINUTES
 from .data import TARGETS
@@ -117,7 +117,8 @@ def evaluate(results_dir, tables, model, target, view):
     return row, bootstrap
 
 
-def _evaluate_and_cache(results_dir, tables, combos):
+def _evaluate_and_cache(results_dir, tables, combos, seed, n_bootstrap):
+    settings.SEED, m.N_BOOTSTRAP = seed, n_bootstrap   # worker processes start with the module defaults
     for model, target, view in combos:
         row, bootstrap = evaluate(results_dir, tables, model, target, view)
         if row is not None:
@@ -139,7 +140,7 @@ def evaluate_all(results_dir, tables, combos, n_jobs=8):
     if todo:
         print(f"Scoring {len(todo)} model x target x view combinations", flush=True)
         n_jobs = max(1, min(n_jobs, len(todo)))
-        Parallel(n_jobs=n_jobs)(delayed(_evaluate_and_cache)(results_dir, tables, todo[i::n_jobs]) for i in range(n_jobs))
+        Parallel(n_jobs=n_jobs)(delayed(_evaluate_and_cache)(results_dir, tables, todo[i::n_jobs], settings.SEED, m.N_BOOTSTRAP) for i in range(n_jobs))
     rows, bootstraps = [], {}
     for model, target, view in trained:
         stem = evaluation_dir / f"{model}__{target}__{view}"
@@ -172,6 +173,32 @@ def results_table(metrics, view, targets=TARGETS, models=CORE_MODELS):
                 "false positives per patient-day": f"{r['sens90_false_alarms_per_day']:.1f}",
             })
     return pd.DataFrame(rows).set_index(["target", "model"])
+
+
+def evaluation_choices_table(metrics, models):
+    """The same models under two evaluation choices: the label definition (within the next 30 min vs. exactly at
+    30 min) and the view (`not_low` vs. `all`). AP depends on prevalence, so prevalence is shown for each column."""
+    indexed = metrics.set_index(["model", "target", "view"])
+    columns = [("within_0_30", "not_low"), ("within_0_30", "all"), ("at_30", "not_low"), ("at_30", "all")]
+    rows = {}
+    for model in models:
+        row = {}
+        for target, view in columns:
+            if (model, target, view) in indexed.index:
+                r = indexed.loc[(model, target, view)]
+                row[f"{target}, {view}: AUC"] = f"{100 * r['auc']:.2f}"
+                row[f"{target}, {view}: AP"] = f"{100 * r['average_precision']:.1f}"
+        if row:
+            rows[MODEL_LABELS[model]] = row
+    table = pd.DataFrame(rows).T
+    prevalence = {}
+    for target, view in columns:
+        present = [m for m in models if (m, target, view) in indexed.index]
+        if present:
+            prevalence[f"{target}, {view}: AUC"] = ""
+            prevalence[f"{target}, {view}: AP"] = f"{100 * indexed.loc[(present[0], target, view), 'prevalence']:.2f}"
+    table.loc["prevalence (%)"] = pd.Series(prevalence)
+    return table.fillna("-")
 
 
 def model_grid(metrics, target, view, metric="auc"):
@@ -236,6 +263,7 @@ PAPER_PAIRS = (
     ("random_forest_context", "random_forest"),  # value of the context factors
     ("bilstm", "random_forest_context"),         # (nearly) equal information
     ("xgboost", "random_forest"),
+    ("bilstm", "xgboost"),                       # primary comparison C2 of docs/analysis_plan_paper.md
     ("random_forest", "slope_extrapolation"),    # learned model vs device-style extrapolation
     ("slope_extrapolation", "last_reading"),
 )
@@ -260,14 +288,27 @@ def paired_differences(metrics, bootstraps, pairs=CORE_PAIRS + PAPER_PAIRS):
     return pd.DataFrame(rows).set_index(["comparison", "target", "view", "metric"]).round(2)
 
 
-def calibration_table(results_dir, tables, models, targets, views=("all", "not_low")):
-    """Calibration of the predicted probability of 'below 70' on the test participants.
+def calibration_metrics(probability, positive):
+    """Calibration of predicted probabilities of 'below 70' against the outcomes.
 
     - Brier score, and the Brier skill score against always predicting the prevalence.
     - Mean predicted probability against the observed rate (calibration in the large).
     - Calibration intercept and slope from a logistic regression of the outcome on the logit of the prediction
       (ideal: 0 and 1; a slope below 1 means predictions are too extreme).
     """
+    p, y = np.clip(probability, 1e-6, 1 - 1e-6), positive
+    brier, prevalence = np.mean((p - y) ** 2), y.mean()
+    recalibration = LogisticRegression(C=np.inf).fit(np.log(p / (1 - p))[:, None], y)
+    return {
+        "Brier score": brier,
+        "Brier skill score": 1 - brier / (prevalence * (1 - prevalence)),
+        "mean predicted (%)": 100 * p.mean(), "observed (%)": 100 * prevalence,
+        "calibration intercept": recalibration.intercept_[0], "calibration slope": recalibration.coef_[0, 0],
+    }
+
+
+def calibration_table(results_dir, tables, models, targets, views=("all", "not_low")):
+    """Calibration (see calibration_metrics) of every probabilistic model on the test participants."""
     rows = []
     for model in models:
         if not MODELS[model].probabilistic:
@@ -278,14 +319,6 @@ def calibration_table(results_dir, tables, models, targets, views=("all", "not_l
                 continue
             for view in views:
                 mask = view_mask(tables["test"], view)
-                p, y = np.clip(probability[mask], 1e-6, 1 - 1e-6), positives(tables["test"], target)[mask]
-                brier, prevalence = np.mean((p - y) ** 2), y.mean()
-                recalibration = LogisticRegression(C=np.inf).fit(np.log(p / (1 - p))[:, None], y)
-                rows.append({
-                    "model": MODEL_LABELS[model], "target": target, "view": view,
-                    "Brier score": brier,
-                    "Brier skill score": 1 - brier / (prevalence * (1 - prevalence)),
-                    "mean predicted (%)": 100 * p.mean(), "observed (%)": 100 * prevalence,
-                    "calibration intercept": recalibration.intercept_[0], "calibration slope": recalibration.coef_[0, 0],
-                })
+                rows.append({"model": MODEL_LABELS[model], "target": target, "view": view,
+                             **calibration_metrics(probability[mask], positives(tables["test"], target)[mask])})
     return pd.DataFrame(rows).set_index(["model", "target", "view"]).round(4)

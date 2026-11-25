@@ -43,6 +43,7 @@ class ComparisonData:
 
 
 def load(smoke=False):
+    """All comparison data; the participant split follows settings.SEED."""
     cgm, cleaning_summary = load_cgm(smoke)
     readings = Readings.from_cgm(cgm)
     ends = readings.prediction_ends(INPUT_LENGTH, FUTURE_STEPS)

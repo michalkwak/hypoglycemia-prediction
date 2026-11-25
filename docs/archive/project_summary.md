@@ -11,14 +11,14 @@ The thesis reviews three studies that predict hypoglycaemia from CGM data with d
 - Duckworth et al. 2024, XGBoost;
 - Shao et al. 2024, BiLSTM.
 
-The review's central problem is that their numbers cannot be compared. They differ in data, sensor, label definition, split and metrics, so the literature review can only compare "general approaches".
+The review's central problem is that their numbers cannot be directly compared. They differ in data, sensor, label definition, split and metrics, so the literature review can only compare the general approach.
 
-The experiment removes that problem. It re-implements Dave's random forest and Shao's BiLSTM, and adds XGBoost (Duckworth's model family) and logistic regression. All of them run on **one public data set (CITY), the same prediction times, the same labels and the same held-out participants**.
+The experiment removes that problem. It re-implements Dave's Random Forest, Shao's BiLSTM, Duckworth's XGBoost and logistic regression. **All of them run on one public data set (CITY), the same prediction times, the same labels and the same held-out participants**.
 
-It then asks:
-- whether the model family matters;
-- how much the evaluation choices themselves move the numbers;
-- what the predictions would mean as real-time alarms.
+Core questions:
+- whether the model family matters for discrimination and for alarm fatigue
+- how the models compare with what CGM devices already do
+- how much the evaluation choices themselves affect the results
 
 **Short answer:** under identical conditions, all learned models perform almost the same (AUC within about 0.3 points). Evaluation choices change the numbers far more than the model choice. At the alarm level, learned models need about half the false alarms of a device-style "low soon" rule to give the same early warning.
 
@@ -28,8 +28,8 @@ It then asks:
 
 | Part | State | Where |
 |---|---|---|
-| Shao BiLSTM replication | done | `results/shao_replication/`, `notebooks/shao_replication.ipynb` |
-| Dave RF vs. Shao BiLSTM, 6 targets (thesis comparison) | done | `results/comparison/`, `notebooks/model_comparison.ipynb` |
+| Shao BiLSTM replication | done | `results/shao_replication_seed42/`, `notebooks/shao_replication.ipynb` |
+| Dave RF vs. Shao BiLSTM, 6 targets (thesis comparison) | done | `results/comparison_seed42/`, `notebooks/model_comparison.ipynb` |
 | Model grid (3 input representations x 4 model families) and 2 references | done (3 targets) | same |
 | Night-time and severe (< 54 mg/dL) subgroups, calibration | done | same |
 | Alarm simulation with CIs; early-warning thresholds (>= 15 min ahead) | done | same |
@@ -39,14 +39,14 @@ It then asks:
 
 ---
 
-## 3. What exactly is compared
+## 3. What is compared
 
 ### 3.1 Two experiments
 
-**Experiment 1: replication of Shao et al.** The BiLSTM is reproduced with Shao's own protocol:
+**Experiment 1: replication of Shao et al.** The BiLSTM is reproduced with Shao's approach:
 - The target is the class of the single reading exactly 30 min ahead.
 - The input is 72 readings ending 30 min before the target, plus sex, age and HbA1c.
-- Classes: mild hypoglycaemia is 54-70 mg/dL **including 70**, as in Shao; severe is below 54.
+- Classes: mild hypoglycaemia is 54-70 mg/dL (including 70), severe is below 54.
 - Training uses RMSprop with batch size 64, early stopping on development accuracy, and Keras defaults.
 
 The results are compared with the paper's Tables 1 and 2.
@@ -55,17 +55,17 @@ The results are compared with the paper's Tables 1 and 2.
 
 | Input representation (all end at the prediction time *t*) | Logistic regression | Random forest | XGBoost | BiLSTM |
 |---|---|---|---|---|
-| Dave's 9 VIP features (4 h of CGM, hour, day of week) | yes | **yes (Dave's model)** | yes | - |
+| Dave's 9 VIP features (4 h of CGM, hour, day of week) | yes | yes (Dave's model) | yes | - |
 | Dave's features + sex, age, HbA1c | yes | yes | yes | - |
-| Raw 6 h of readings (72) + sex, age, HbA1c (Shao's input) | yes | yes (Shao's RF set-up) | yes | **yes (Shao's model)** |
+| Raw 6 h of readings (72) + sex, age, HbA1c (Shao's input) | yes | yes (Shao's RF set-up) | yes | yes (Shao's model) |
 
-Two references need no training:
-- **Last reading:** the current glucose value; lower means riskier.
-- **Slope extrapolation:** glucose extrapolated along its 15-min slope, which is how a device's "low soon" alert works.
+Two reference models with no training required:
+- **Last reading:** the current glucose value
+- **Slope extrapolation:** glucose extrapolated along its 15-min slope (the approach current CGM sensors mainly use)
 
-The thesis comparison is the bold pair: Dave's RF and Shao's BiLSTM, on six targets. The rest of the grid is on three targets (`within_0_30`, `within_45_60` and `at_30`) and is the extension towards the paper.
+The thesis comparison is Dave's RF vs Shao's BiLSTM on six targets. The rest of the grid is on three targets (`within_0_30`, `within_45_60` and `at_30`) and is the extension towards the paper.
 
-### 3.2 What each comparison isolates
+### 3.2 Each comparison summary
 
 - **BiLSTM vs. RF on Dave's features:** the two published approaches, head to head.
 - **BiLSTM vs. RF on raw readings (same inputs):** the model family only. This is Shao's own comparison, in which the RF lost.
@@ -78,7 +78,7 @@ The thesis comparison is the bold pair: Dave's RF and Shao's BiLSTM, on six targ
 ## 4. Conventions
 
 ### 4.1 Data
-- **CITY trial** (Laffel et al., JAMA 2020): 153 adolescents and young adults (14-<25 years) with type 1 diabetes and HbA1c 7.5-<11 % at screening, wearing Dexcom G5 sensors. It is a public Jaeb Center release, and Duckworth et al. used the same data.
+- **CITY trial** (Laffel et al., JAMA 2020): 153 adolescents and young adults (14-<25 years) with type 1 diabetes and HbA1c 7.5-<11 % at screening, wearing Dexcom G5 sensors. Public Jaeb Center release. Duckworth et al. used the same data.
 - **Cleaning:**
   - 8,365,951 records; calibration records dropped (30,541).
   - Repeated timestamps dropped (171).
@@ -103,7 +103,7 @@ The thesis comparison is the bold pair: Dave's RF and Shao's BiLSTM, on six targ
 - Models are **trained on all prediction times**, as Dave and Shao did; only evaluation is restricted.
 
 ### 4.3 Split
-- **Participants are split 70/15/15** into training, development and test sets (seed 42), giving **107/23/23**. No participant appears in two sets.
+- **Participants are split 70/15/15** into training, development and test sets (seed 42), giving **107/23/23**. All numbers in this summary come from this exploratory split. The thesis experiment uses the same seed and split (`python scripts/compare_models.py --thesis`, results in `results/comparison_seed42/`). No participant appears in two sets.
 - The **development set** is used for BiLSTM early stopping, XGBoost early stopping and every threshold. The test set is never used for any choice, except the Youden comparison with Dave (see 4.5).
 - Test prevalence (`within_0_30`) is 0.94 % (`not_low`) and 2.24 % (`all`). The test set has fewer lows than training (0.42 vs. 0.72 episodes per patient-day). This is one reason cross-validation is needed.
 
@@ -120,9 +120,9 @@ The thesis comparison is the bold pair: Dave's RF and Shao's BiLSTM, on six targ
 - **Logistic regression:** standardised inputs, L2 penalty with C = 1, no class weights.
 - **BiLSTM** (Shao):
   - Architecture: one bidirectional LSTM layer with 128 units per direction; the final states are concatenated with sex, age and HbA1c and fed to a dense 3-class softmax (not low, 54-69 mg/dL, below 54). The risk score is P(54-69) + P(< 54).
-  - Training uses the **stabilised recipe**: RMSprop at learning rate 1e-3 and batch size 64 (as in Shao), plus gradient clipping at 1.0, the learning rate multiplied by 0.3 after each epoch without improvement (down to 1e-5), and early stopping on development loss with patience 4.
-  - **Why the recipe deviates from Shao's:** with Shao's own settings, training on CITY diverged. Training loss rose from 0.067 to 0.141 after about 12 epochs. One CITY epoch has about 74,000 updates, against about 1,600 in Shao's data.
-  - The recipe was fixed before any comparison result was seen.
+  - Training uses the **stabilised approach**: RMSprop at learning rate 1e-3 and batch size 64 (as in Shao), plus gradient clipping at 1.0, the learning rate multiplied by 0.3 after each epoch without improvement (down to 1e-5), and early stopping on development loss with patience 4.
+  - **Why the approach deviates from Shao's:** with Shao's own settings, training on CITY diverged. Training loss rose from 0.067 to 0.141 after about 12 epochs. One CITY epoch has about 74,000 updates, against about 1,600 in Shao's data.
+  - The approach was fixed before any comparison result was seen.
 - **One model per target** for every family, as in Dave.
 
 ### 4.5 Metrics
@@ -286,7 +286,7 @@ Ranked by how solid the finding is right now:
   2. Replication of Shao (the table in 5.1 and one paragraph on training instability).
   3. Head-to-head on identical rows (the table in 5.2 and the paired differences).
   4. Evaluation choices (label definition and `not_low` vs. `all`; one small table).
-  5. Alarms (the early-warning table or `results/comparison/alarm_early_detection.png`).
+  5. Alarms (the early-warning table or `results/comparison_seed42/alarm_early_detection.png`).
 - **Discussion (Chapter 7):** answer the research questions with the findings in Section 6.
   - *Task definition:* 5.4.
   - *Detection vs. false alarms:* 5.2 and 5.5.
@@ -310,10 +310,10 @@ Say "on this data set", "single split" and "23 test participants". Don't say "de
 - CITY dates are shifted, although clock times are preserved.
 
 ### 7.4 Figures that already exist
-- `results/comparison/model_grid_within_0_30.png`: all models, AUC and AP with CIs.
-- `results/comparison/alarm_early_detection.png`: early warning vs. false alarms.
-- `results/comparison/windows_auc_ap.png`: Dave's windows, both models.
-- `results/shao_replication/roc_test.png`, `training_curves.png`: the replication.
+- `results/comparison_seed42/model_grid_within_0_30.png`: all models, AUC and AP with CIs.
+- `results/comparison_seed42/alarm_early_detection.png`: early warning vs. false alarms.
+- `results/comparison_seed42/windows_auc_ap.png`: Dave's windows, both models.
+- `results/shao_replication_seed42/roc_test.png`, `training_curves.png`: the replication.
 
 ---
 
@@ -347,18 +347,18 @@ The **order** follows the value each step gives for its cost.
 
 ```
 pip install -e .                                   # once; install the CUDA build of torch first
-python scripts/replicate_shao.py                   # experiment 1   -> results/shao_replication/
-python scripts/compare_models.py                   # experiment 2   -> results/comparison/
+python scripts/replicate_shao.py                   # experiment 1   -> results/shao_replication_seed42/
+python scripts/compare_models.py                   # experiment 2   -> results/comparison_seed42/
 python scripts/cross_validate.py --models bilstm --train-only    # cross-validation, GPU part
 python scripts/cross_validate.py --models tabular --train-only   # cross-validation, CPU part (can run in parallel)
-python scripts/cross_validate.py --models                        # evaluate        -> results/cross_validation/
+python scripts/cross_validate.py --models                        # evaluate        -> results/cross_validation_seed42/
 ```
 
 - **Skipping and resuming:** every script skips models whose predictions exist, and BiLSTM runs resume from their last epoch.
 - **Re-scoring:** delete a model's folder to retrain it, and delete `evaluation/` to re-score.
 - **Smoke test:** `--smoke` runs a quick end-to-end check.
 - **Code layout:** see `README.md`. Every convention above is also written in the docstrings of `src/cgmhypo/` (`city.py`, `series.py`, `features.py`, `tabular.py`, `bilstm.py`, `alarms.py`, `comparison/*.py`, `replication/*.py`).
-- **Key result files** in `results/comparison/`:
+- **Key result files** in `results/comparison_seed42/`:
   - `results_not_low.csv` and `results_all.csv` (thesis comparison);
   - `paired_differences_not_low.csv`;
   - `model_grid_*.csv`;

@@ -15,6 +15,7 @@ dependencies = [
     "scikit-learn>=1.5",
     "matplotlib>=3.9",
     "torch>=2.6",
+    "xgboost>=2.0",
 ]
 
 [project.optional-dependencies]

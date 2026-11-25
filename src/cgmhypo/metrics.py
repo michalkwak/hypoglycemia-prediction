@@ -8,7 +8,8 @@ import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
 
-SEED = 42
+from . import settings
+
 N_BOOTSTRAP = 1000
 
 
@@ -69,7 +70,7 @@ def youden_threshold(pos, neg, thresholds):
     return thresholds[np.argmax(sensitivity - false_positive_rate)]
 
 
-def patient_bootstrap(groups, positive, patients, target_sensitivity=None, n_resamples=None, seed=SEED):
+def patient_bootstrap(groups, positive, patients, target_sensitivity=None, n_resamples=None, seed=None):
     """AUC, AP and (if a target sensitivity is given) specificity per resample of participants.
 
     Every call draws the same participant resamples, so differences between models scored on the same rows are
@@ -79,7 +80,7 @@ def patient_bootstrap(groups, positive, patients, target_sensitivity=None, n_res
     n_resamples = n_resamples or N_BOOTSTRAP
     codes, unique_patients = pd.factorize(patients)
     n = len(unique_patients)
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(settings.seed(seed))
     results = {name: np.full(n_resamples, np.nan) for name in ["auc", "average_precision", "specificity"]}
     for b in range(n_resamples):
         weights = np.bincount(rng.integers(0, n, n), minlength=n)[codes].astype(float)

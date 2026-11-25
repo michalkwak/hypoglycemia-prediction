@@ -17,6 +17,8 @@ Evaluation of the out-of-fold predictions:
   test participants; counts are pooled.
 - Early-warning alarms (alarm on every reading): each fold's threshold for 50/70/90 % of its development episodes
   detected at least 15 min ahead, applied to its test participants, pooled, with participant-bootstrap CIs.
+  Secondary: the same under a 30-min snooze, with paired differences at 50 % (70 % is not reachable under a snooze).
+- Calibration of the out-of-fold probabilities, pooled and per fold.
 """
 from dataclasses import replace
 
@@ -26,7 +28,8 @@ from joblib import Parallel, delayed
 
 from .. import metrics as m
 from ..alarms import ALARM_RULES, alarm_bootstrap, alarm_outcomes, alarm_setup, choose_alarm_threshold, fire_alarms
-from ..series import HYPO_MG_DL, SEED, STEP_MINUTES
+from .. import settings
+from ..series import HYPO_MG_DL, STEP_MINUTES
 from . import evaluation as ev
 from .alarm_simulation import CI_METRICS, EARLY_TARGETS
 from .data import ALARM_TARGET
@@ -39,19 +42,19 @@ OPERATING_SENSITIVITY = 0.90
 EARLY_RULE = "every_reading"
 
 
-def assign_folds(data, n_folds=N_FOLDS, seed=SEED):
+def assign_folds(data, n_folds=N_FOLDS, seed=None):
     """Fold of every participant, stratified by their share of readings below 70 mg/dL."""
     low_share = pd.Series(data.readings.glucose < HYPO_MG_DL).groupby(data.readings.patient).mean()
     order = low_share.sort_values(kind="stable").index
-    rng = np.random.default_rng(seed)
+    rng = np.random.default_rng(settings.seed(seed))
     blocks = -(-len(order) // n_folds)
     folds = np.concatenate([rng.permutation(n_folds) for _ in range(blocks)])[:len(order)]
     return pd.DataFrame({"PtID": order, "fold": folds, "readings below 70 (%)": 100 * low_share[order].to_numpy()}).sort_values("PtID")
 
 
-def fold_splits(folds, dev_fraction=DEV_FRACTION, seed=SEED):
+def fold_splits(folds, dev_fraction=DEV_FRACTION, seed=None):
     """For every fold, a Series from PtID to train, dev or test."""
-    n_dev = round(dev_fraction * len(folds))
+    n_dev, seed = round(dev_fraction * len(folds)), settings.seed(seed)
     splits = {}
     for k in sorted(folds["fold"].unique()):
         split_of = pd.Series("train", index=folds["PtID"].to_numpy())
@@ -175,7 +178,8 @@ def _pooled_metrics(pooled, model, target, view):
     return row, bootstrap
 
 
-def _evaluate_and_cache(pooled, combos):
+def _evaluate_and_cache(pooled, combos, seed, n_bootstrap):
+    settings.SEED, m.N_BOOTSTRAP = seed, n_bootstrap   # worker processes start with the module defaults
     for model, target, view in combos:
         row, bootstrap = _pooled_metrics(pooled, model, target, view)
         stem = pooled.cv_dir / "evaluation" / f"{model}__{target}__{view}"
@@ -195,7 +199,7 @@ def evaluate_pooled(pooled, combos, n_jobs=6):
     if todo:
         print(f"Scoring {len(todo)} pooled model x target x view combinations", flush=True)
         n_jobs = max(1, min(n_jobs, len(todo)))
-        Parallel(n_jobs=n_jobs)(delayed(_evaluate_and_cache)(pooled, todo[i::n_jobs]) for i in range(n_jobs))
+        Parallel(n_jobs=n_jobs)(delayed(_evaluate_and_cache)(pooled, todo[i::n_jobs], settings.SEED, m.N_BOOTSTRAP) for i in range(n_jobs))
     rows, bootstraps = [], {}
     for model, target, view in trained:
         stem = evaluation_dir / f"{model}__{target}__{view}"
@@ -216,6 +220,30 @@ def fold_table(metrics, folds):
             row[f"{label} pooled"] = f"{100 * r[metric]:.2f}"
         rows.append(row)
     return pd.DataFrame(rows).set_index(["target", "view", "model"]).sort_index()
+
+
+def calibration_table(pooled, models, targets, views=("all", "not_low")):
+    """Calibration of the out-of-fold probabilities (see evaluation.calibration_metrics), pooled and per fold.
+
+    Pooling scores from five fold models assumes they are on a comparable scale; similar per-fold intercepts and
+    slopes support that.
+    """
+    rows = []
+    for model in models:
+        if not MODELS[model].probabilistic:
+            continue
+        for target in targets:
+            if not is_trained(pooled.cv_dir, pooled.splits, model, target):
+                continue
+            oof, _ = pooled.scores(model, target)
+            positive = ev.positives(pooled.full, target)
+            for view in views:
+                mask = ev.view_mask(pooled.full, view)
+                parts = {"pooled": mask, **{f"fold {k}": mask & (pooled.fold == k) for k in sorted(pooled.rows)}}
+                for part, rows_in in parts.items():
+                    rows.append({"model": MODEL_LABELS[model], "target": target, "view": view, "fold": part,
+                                 **ev.calibration_metrics(oof[rows_in], positive[rows_in])})
+    return pd.DataFrame(rows).set_index(["model", "target", "view", "fold"]).round(4)
 
 
 def fold_paired_differences(metrics, folds, pairs):
@@ -276,3 +304,64 @@ def pooled_early_alarms(data, pooled, models, targets=EARLY_TARGETS, rule_name=E
                 **{f"{name}_high": bootstrap[name].quantile(0.975) for name in CI_METRICS},
             })
     return pd.DataFrame(results), bootstraps
+
+
+# Primary endpoints, comparisons and decision rule of docs/analysis_plan_paper.md (Sections 6 and 7)
+PRIMARY_COMPARISONS = [("bilstm", "random_forest", ["E1", "E2"]), ("bilstm", "xgboost", ["E1", "E2"]),
+                       ("random_forest", "slope_extrapolation", ["E2"])]
+MARGINS = {"E1": 3.0, "E2": 0.25}   # AP points; false alarms per patient-day
+E1_KEY = ("within_0_30", "not_low")
+E2_KEY = (EARLY_RULE, 0.7)
+
+
+def classify(point, low, high, margin):
+    """Decision rule of the analysis plan for one paired difference and its CI, checked in this order: a CI that
+    excludes 0 means a difference (practically relevant or small); otherwise a CI within the margin means
+    equivalence; otherwise inconclusive."""
+    if low > 0 or high < 0:
+        return "different" if abs(point) > margin else "small difference"
+    if -margin <= low and high <= margin:
+        return "equivalent"
+    return "inconclusive"
+
+
+def primary_endpoints(metrics, bootstraps, early_results, early_bootstraps):
+    """Paired differences for the primary comparisons with 95 % and Bonferroni-adjusted 99 % CIs, classified by the
+    analysis plan's decision rule. Also reported: the classification under the 99 % CI, and under half and double
+    the margin (95 % CI)."""
+    indexed = metrics.set_index(["model", "target", "view"])
+    early = early_results.set_index(["model", "alarm rule", "early detection target"])
+    rows = []
+    for first, second, endpoints in PRIMARY_COMPARISONS:
+        for endpoint in endpoints:
+            row = {"comparison": f"{MODEL_LABELS[first]} - {MODEL_LABELS[second]}", "endpoint": endpoint}
+            if endpoint == "E1":
+                keys = [(name, *E1_KEY) for name in (first, second)]
+                if not all(key in bootstraps for key in keys):
+                    continue
+                point = 100 * (indexed.loc[keys[0], "average_precision"] - indexed.loc[keys[1], "average_precision"])
+                difference = 100 * (bootstraps[keys[0]]["average_precision"] - bootstraps[keys[1]]["average_precision"])
+                row["measure"] = "AP (percentage points), within_0_30, not_low"
+            else:
+                keys = [(name, *E2_KEY) for name in (first, second)]
+                if not all(key in early_bootstraps for key in keys):
+                    continue
+                labels = [(MODEL_LABELS[name], E2_KEY[0], E2_KEY[1]) for name in (first, second)]
+                if not all(bool(early.loc[label, "target reached on dev"]) for label in labels):
+                    rows.append({**row, "measure": "false alarms per patient-day", "decision (95% CI)": "target not reached"})
+                    continue
+                point = early.loc[labels[0], "false_alarms_per_day"] - early.loc[labels[1], "false_alarms_per_day"]
+                difference = early_bootstraps[keys[0]]["false_alarms_per_day"].to_numpy() - early_bootstraps[keys[1]]["false_alarms_per_day"].to_numpy()
+                row["measure"] = "false alarms per patient-day, 70 % detected >= 15 min ahead, every_reading"
+            difference = difference[np.isfinite(difference)]
+            low95, high95, low99, high99 = np.percentile(difference, [2.5, 97.5, 0.5, 99.5])
+            margin = MARGINS[endpoint]
+            rows.append({
+                **row, "margin": margin, "difference": point,
+                "95% CI low": low95, "95% CI high": high95, "99% CI low": low99, "99% CI high": high99,
+                "decision (95% CI)": classify(point, low95, high95, margin),
+                "decision (99% CI)": classify(point, low99, high99, margin),
+                "decision, half margin": classify(point, low95, high95, margin / 2),
+                "decision, double margin": classify(point, low95, high95, 2 * margin),
+            })
+    return pd.DataFrame(rows).set_index(["comparison", "endpoint"]).round(3)

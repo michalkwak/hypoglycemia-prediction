@@ -46,9 +46,17 @@ The source of the data is the CITY Study Group, but the analyses, content and co
 ## Running
 
 ```
-python scripts/replicate_shao.py      # experiment 1 -> results/shao_replication/
-python scripts/compare_models.py      # experiment 2 -> results/comparison/
-python scripts/cross_validate.py      # experiment 3 -> results/cross_validation/
+python scripts/replicate_shao.py      # experiment 1 -> results/shao_replication_seed42/
+python scripts/compare_models.py      # experiment 2 -> results/comparison_seed42/
+python scripts/cross_validate.py      # experiment 3 -> results/cross_validation_seed42/
+```
+
+**Seeds.** One seed drives every random choice of a run: the participant split, the folds, model initialisation and training order, the tree ensembles and the bootstrap resamples (`src/cgmhypo/settings.py`). Every experiment uses seed 42, the seed of the exploratory runs, the thesis and the paper plans. Every script takes `--seed`, and results go to `results/<experiment>_seed<N>/`. A folder records its seed and refuses another, so results of different seeds are never mixed. The tables, figures and logs of the exploratory runs are archived in `archive/exploration_seed42/`.
+
+The thesis experiment (`docs/analysis_plan_thesis.md`) is one command. It trains the random forest, BiLSTM, XGBoost and logistic regression on three targets (about 2.5 h, mostly the BiLSTM on the GPU) and writes to `results/comparison_seed42/`, shown by `notebooks/thesis_results.ipynb`:
+
+```
+python scripts/compare_models.py --thesis
 ```
 
 Cross-validation trains every model five times. The BiLSTM part (about 40 min per target and fold on the GPU) and the tabular part (about 3 h on the CPU) can run as two processes at the same time:
