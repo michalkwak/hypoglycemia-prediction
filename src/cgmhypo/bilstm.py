@@ -18,6 +18,7 @@ import torch
 from torch import nn
 
 from . import settings
+from .atomic import atomic_path
 
 HIDDEN_UNITS = 128
 CONTEXT_COLUMNS = ["female", "age", "hba1c"]
@@ -228,18 +229,21 @@ def train(run_dir, data, labels, train_ids, dev_ids, config, name=None, progress
             "val_loss": val_loss, "val_accuracy": val_accuracy, "seconds": time.time() - started,
         })
         state["epoch"] = epoch
-        torch.save({
-            "model": model.state_dict(), "optimizer": optimizer.state_dict(),
-            "scheduler": scheduler.state_dict() if scheduler is not None else None, "state": state,
-        }, checkpoint_path)
+        with atomic_path(checkpoint_path) as partial:
+            torch.save({
+                "model": model.state_dict(), "optimizer": optimizer.state_dict(),
+                "scheduler": scheduler.state_dict() if scheduler is not None else None, "state": state,
+            }, partial)
         print(f"{name} epoch {epoch}: lr {learning_rate:.1e} | train loss {train_stats['train_loss']:.4f}, "
               f"largest gradient norm {train_stats['grad_norm_max']:.1f} | dev loss {val_loss:.4f}, acc {val_accuracy:.4f} | "
               f"{time.time() - started:.0f} s" + (" *" if state["best_epoch"] == epoch else ""), flush=True)
 
     model.load_state_dict(state["best_weights"])
-    torch.save(model.state_dict(), model_path)
     history = pd.DataFrame(state["history"]).assign(best=lambda h: h["epoch"] == state["best_epoch"])
-    history.to_csv(history_path, index=False)
+    with atomic_path(history_path) as partial:
+        history.to_csv(partial, index=False)
+    with atomic_path(model_path) as partial:   # last: model.pt marks the run finished, so history.csv must exist
+        torch.save(model.state_dict(), partial)
     checkpoint_path.unlink()
     return model, history
 

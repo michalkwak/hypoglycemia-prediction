@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from .. import metrics as m
+from ..atomic import atomic_path
 from ..published import SHAO_AUC, SHAO_SPECIFICITY
 from ..series import HYPO_MG_DL, STEP_MINUTES
 from .data import CLASS_NAMES, LEVELS, PAPER_RUN, REFERENCE, TARGET_SENSITIVITY
@@ -86,8 +87,10 @@ def model_metrics(tables, results_dir, model_name):
     results = {level: evaluate(tables, model_name, level) for level in levels}
     table = pd.DataFrame([row for row, _ in results.values()])
     bootstrap = {level: aucs for level, (_, aucs) in results.items()}
-    table.to_csv(metrics_path, index=False)
-    np.savez(bootstrap_path, **bootstrap)
+    with atomic_path(metrics_path) as partial:
+        table.to_csv(partial, index=False)
+    with atomic_path(bootstrap_path) as partial:
+        np.savez(partial, **bootstrap)
     return table, bootstrap
 
 

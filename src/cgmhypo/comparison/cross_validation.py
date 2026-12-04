@@ -29,6 +29,7 @@ from joblib import Parallel, delayed
 from .. import metrics as m
 from ..alarms import ALARM_RULES, alarm_bootstrap, alarm_outcomes, alarm_setup, choose_alarm_threshold, fire_alarms
 from .. import settings
+from ..atomic import atomic_path
 from ..series import HYPO_MG_DL, STEP_MINUTES
 from . import evaluation as ev
 from .alarm_simulation import CI_METRICS, EARLY_TARGETS
@@ -183,8 +184,10 @@ def _evaluate_and_cache(pooled, combos, seed, n_bootstrap):
     for model, target, view in combos:
         row, bootstrap = _pooled_metrics(pooled, model, target, view)
         stem = pooled.cv_dir / "evaluation" / f"{model}__{target}__{view}"
-        np.savez(stem.with_suffix(".npz"), **bootstrap)
-        pd.DataFrame([row]).to_csv(stem.with_suffix(".csv"), index=False)
+        with atomic_path(stem.with_suffix(".npz")) as partial:
+            np.savez(partial, **bootstrap)
+        with atomic_path(stem.with_suffix(".csv")) as partial:   # last: marks the combination done
+            pd.DataFrame([row]).to_csv(partial, index=False)
 
 
 def evaluate_pooled(pooled, combos, n_jobs=6):

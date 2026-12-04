@@ -19,6 +19,7 @@ from joblib import Parallel, delayed
 from sklearn.linear_model import LogisticRegression
 
 from .. import metrics as m, settings
+from ..atomic import atomic_path
 from ..published import DAVE_PUBLISHED
 from ..series import HYPO_MG_DL, STEP_MINUTES
 from .data import TARGETS
@@ -123,8 +124,10 @@ def _evaluate_and_cache(results_dir, tables, combos, seed, n_bootstrap):
         row, bootstrap = evaluate(results_dir, tables, model, target, view)
         if row is not None:
             stem = results_dir / "evaluation" / f"{model}__{target}__{view}"
-            np.savez(stem.with_suffix(".npz"), **bootstrap)
-            pd.DataFrame([row]).to_csv(stem.with_suffix(".csv"), index=False)
+            with atomic_path(stem.with_suffix(".npz")) as partial:
+                np.savez(partial, **bootstrap)
+            with atomic_path(stem.with_suffix(".csv")) as partial:   # last: marks the combination done
+                pd.DataFrame([row]).to_csv(partial, index=False)
 
 
 def evaluate_all(results_dir, tables, combos, n_jobs=8):

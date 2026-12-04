@@ -10,6 +10,7 @@ import pandas as pd
 import torch
 
 from .. import bilstm, tabular
+from ..atomic import atomic_path
 from .data import INPUT_LENGTH
 from .models import MODELS, feature_matrix, feature_names
 
@@ -37,7 +38,8 @@ def train_bilstms(data, results_dir, targets, config=bilstm.STABILISED, device=N
         model, histories[target] = bilstm.train(run_dir, window_data, labels, ids["train"], ids["dev"], config,
                                                 name=f"bilstm {target}", progress_every=progress_every)
         for split in ["dev", "test"]:
-            np.save(run_dir / f"probabilities_{split}.npy", bilstm.predict_proba(model, window_data, ids[split]).astype(np.float32))
+            with atomic_path(run_dir / f"probabilities_{split}.npy") as partial:
+                np.save(partial, bilstm.predict_proba(model, window_data, ids[split]).astype(np.float32))
         del model
         if device.type == "cuda":
             torch.cuda.empty_cache()
@@ -76,9 +78,12 @@ def fit_tabular(data, results_dir, model_name, targets, parameters=None, cache=N
             parameters, use_gpu=torch.cuda.is_available(),
         )
         for split, values in probabilities.items():
-            np.save(run_dir / f"probabilities_{split}.npy", values)
-        importance.set_axis(feature_names(model.features)).to_csv(run_dir / "feature_importance.csv")
-        pd.Series({**details, "seconds": time.time() - started}).to_csv(run_dir / "fit.csv", header=["value"])
+            with atomic_path(run_dir / f"probabilities_{split}.npy") as partial:
+                np.save(partial, values)
+        with atomic_path(run_dir / "fit.csv") as partial:
+            pd.Series({**details, "seconds": time.time() - started}).to_csv(partial, header=["value"])
+        with atomic_path(run_dir / "feature_importance.csv") as partial:   # last: marks the model finished
+            importance.set_axis(feature_names(model.features)).to_csv(partial)
         print(f"{model_name} {target}: {time.time() - started:.0f} s", flush=True)
     return cache
 
