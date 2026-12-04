@@ -1,0 +1,22 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+type: software
+title: "cgmhypo: hypoglycaemia prediction from CGM data, random forest vs. BiLSTM on the CITY trial"
+abstract: >-
+  Code for the bachelor's thesis "Evaluation Practices in Machine Learning for Hypoglycemia Prediction from
+  Continuous Glucose Monitoring Data" (University of Helsinki, 2026): a replication of Shao et al.'s BiLSTM,
+  a comparison with Dave et al.'s random forest, participant-level cross-validation, and an alarm simulation
+  with participant-bootstrap confidence intervals.
+authors:
+  - family-names: Kwak
+    given-names: Michal
+    affiliation: University of Helsinki
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/michalkwak/CGM-Prediction"
+keywords:
+  - continuous glucose monitoring
+  - hypoglycaemia
+  - type 1 diabetes
+  - machine learning
+  - evaluation

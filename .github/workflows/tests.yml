@@ -1,0 +1,28 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install CPU PyTorch
+        run: pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install the package
+        run: pip install -e ".[test]"
+      - name: Show versions
+        run: python -c "import numpy, pandas, sklearn, torch; print(numpy.__version__, pandas.__version__, sklearn.__version__, torch.__version__)"
+      - name: Run tests
+        run: pytest -q
