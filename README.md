@@ -82,4 +82,4 @@ One BiLSTM epoch takes about 3.5 min on an RTX 3060 laptop GPU; a run takes 30-6
 
 ## Citation and licence
 
-The code is released under the MIT licence (`LICENSE`). If you use it, please cite it using `CITATION.cff` (GitHub shows it under "Cite this repository"). Archived releases with a DOI are on Zenodo.
+The code is released under the MIT licence (`LICENSE`). If you use it, please cite it using `CITATION.cff` (GitHub shows it under "Cite this repository").
