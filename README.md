@@ -1,6 +1,6 @@
 # Hypoglycaemia prediction from CGM data
 
-Code for the bachelor's thesis *Hypoglycemia Prediction from Continuous Glucose Monitoring Data: A Comparative Analysis of Deep Learning and Tree-Based Ensemble Approaches* (University of Helsinki, 2026).
+Code for the bachelor's thesis *Evaluation Practices in Machine Learning for Hypoglycemia Prediction from Continuous Glucose Monitoring Data* (University of Helsinki, 2026).
 
 Experiments on the CITY trial data (153 adolescents and young adults with type 1 diabetes, Dexcom G5):
 

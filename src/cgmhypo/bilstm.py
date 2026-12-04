@@ -73,7 +73,7 @@ class WindowData:
         train_readings = np.isin(readings.patient, train_patients) & (readings.segment_length >= history)
         self.glucose_mean, self.glucose_sd = readings.glucose[train_readings].mean(), readings.glucose[train_readings].std()
         train_context = samples.loc[train_mask, CONTEXT_COLUMNS]
-        context_values = samples[CONTEXT_COLUMNS].to_numpy(np.float32)
+        context_values = samples[CONTEXT_COLUMNS].to_numpy(np.float32, copy=True)   # pandas 3 returns read-only views
         for column in STANDARDISED_CONTEXT:
             i = CONTEXT_COLUMNS.index(column)
             context_values[:, i] = (context_values[:, i] - train_context[column].mean()) / train_context[column].std()

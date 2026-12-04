@@ -20,6 +20,10 @@ dependencies = [
 
 [project.optional-dependencies]
 notebooks = ["jupyter", "ipykernel"]
+test = ["pytest"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
