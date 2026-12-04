@@ -13,7 +13,7 @@ authors:
     affiliation: University of Helsinki
 version: 0.1.0
 license: MIT
-repository-code: "https://github.com/michalkwak/CGM-Prediction"
+repository-code: "https://github.com/michalkwak/hypoglycemia-prediction"
 keywords:
   - continuous glucose monitoring
   - hypoglycaemia
