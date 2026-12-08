@@ -5,7 +5,7 @@ import numpy as np
 from sklearn.metrics import precision_recall_curve
 
 from ..alarms import ALARM_RULES
-from ..plotting import CATEGORICAL, INK, MUTED_INK, apply_style
+from ..plotting import CATEGORICAL, GRID, INK, MUTED_INK, apply_style
 from .alarm_simulation import EARLY_PRIMARY, EPISODE_TARGET_SENSITIVITY
 from .data import ALARM_TARGET, DAVE_WINDOWS, TARGETS
 from .evaluation import MODEL_LABELS, VIEWS, model_scores, positives, view_mask
@@ -63,27 +63,43 @@ def windows_auc_ap(metrics):
     return fig
 
 
+MAX_CURVE_POINTS = 2000   # curves over millions of prediction times are thinned for plotting
+
+
+def _thin(*arrays, n=MAX_CURVE_POINTS):
+    keep = np.unique(np.linspace(0, len(arrays[0]) - 1, min(n, len(arrays[0]))).astype(int))
+    return [a[keep] for a in arrays]
+
+
 def precision_recall(results_dir, tables, metrics):
+    test_mask = view_mask(tables["test"], "not_low")
+    scores = {model: score[test_mask] for model in MODELS
+              if (score := model_scores(results_dir, tables, model, ALARM_TARGET, "test")) is not None}
+    positive = (tables["test"][f"{ALARM_TARGET}_class"].to_numpy() >= 1)[test_mask]
+    return precision_recall_curves(scores, positive, metrics, ALARM_TARGET, "not_low")
+
+
+def precision_recall_curves(scores, positive, metrics, target, view, title=None):
+    """Precision-recall curves of the given scores (dict model -> score, aligned with `positive`), with each model's
+    90 % development-threshold operating point from `metrics`."""
     apply_style()
     indexed = metrics.set_index(["model", "target", "view"])
     fig, ax = plt.subplots(figsize=(7, 5), constrained_layout=True)
-    test_mask = view_mask(tables["test"], "not_low")
-    test_positive = (tables["test"][f"{ALARM_TARGET}_class"].to_numpy() >= 1)[test_mask]
-    for model in MODELS:
-        score = model_scores(results_dir, tables, model, ALARM_TARGET, "test")
-        if score is None:
-            continue
-        precision, recall, _ = precision_recall_curve(test_positive, score[test_mask])
-        r = indexed.loc[(model, ALARM_TARGET, "not_low")]
-        ax.plot(recall, precision, color=MODEL_COLORS[model], linewidth=2, label=f"{MODEL_LABELS[model]} (AP {100 * r['average_precision']:.1f})")
+    for i, (model, score) in enumerate(scores.items()):
+        color = CATEGORICAL[i % len(CATEGORICAL)]
+        precision, recall, _ = precision_recall_curve(positive, score)
+        recall, precision = _thin(recall, precision)
+        r = indexed.loc[(model, target, view)]
+        ax.plot(recall, precision, color=color, linewidth=2, linestyle="--" if MODEL_SPECS[model].family == "reference" else "-",
+                label=f"{MODEL_LABELS[model]} (AP {100 * r['average_precision']:.1f})")
         ax.plot(r["sens90_sensitivity"], r["sens90_precision"], linestyle="none", marker="o", markersize=8,
-                color=MODEL_COLORS[model], markeredgecolor="white", markeredgewidth=1.5)
-    ax.axhline(test_positive.mean(), color=MUTED_INK, linewidth=1, linestyle=":", label=f"prevalence ({100 * test_positive.mean():.1f}%)")
+                color=color, markeredgecolor="white", markeredgewidth=1.5)
+    ax.axhline(positive.mean(), color=MUTED_INK, linewidth=1, linestyle=":", label=f"prevalence ({100 * positive.mean():.1f}%)")
     ax.set_xlabel("Sensitivity (recall)")
     ax.set_ylabel("Precision")
     ax.set_xlim(0, 1)
     ax.set_ylim(0, 1)
-    ax.set_title(f"Precision-recall, {ALARM_TARGET}, view not_low (dots: 90% dev threshold)", loc="left")
+    ax.set_title(title or f"Precision-recall, {target}, view {view} (dots: 90% dev threshold)", loc="left")
     ax.legend(fontsize=8, loc="upper right")
     return fig
 
@@ -141,23 +157,22 @@ def model_grid(metrics, target, view):
 
 def calibration(results_dir, tables, models, target, view="all", n_bins=20):
     """Mean predicted probability against the observed rate in quantile bins of the prediction (log scales)."""
-    apply_style()
     mask = view_mask(tables["test"], view)
-    y = positives(tables["test"], target)[mask]
-    fig, ax = plt.subplots(figsize=(6, 5.5), constrained_layout=True)
-    plotted = 0
-    for name in models:
-        p = model_scores(results_dir, tables, name, target, "test")
-        if p is None or not MODEL_SPECS[name].probabilistic:
-            continue
-        p = p[mask]
-        bins = np.minimum(np.searchsorted(np.quantile(p, np.linspace(0, 1, n_bins + 1)[1:-1]), p, side="right"), n_bins - 1)
-        counts = np.bincount(bins, minlength=n_bins)
-        keep = counts > 0
-        predicted = np.bincount(bins, weights=p, minlength=n_bins)[keep] / counts[keep]
-        observed = np.bincount(bins, weights=y, minlength=n_bins)[keep] / counts[keep]
-        ax.plot(predicted, np.maximum(observed, 1e-5), color=CATEGORICAL[plotted % len(CATEGORICAL)], linewidth=2, marker="o", markersize=4, label=MODEL_LABELS[name])
-        plotted += 1
+    probabilities = {MODEL_LABELS[name]: p[mask] for name in models
+                     if MODEL_SPECS[name].probabilistic and (p := model_scores(results_dir, tables, name, target, "test")) is not None}
+    return calibration_curves(probabilities, positives(tables["test"], target)[mask], f"Calibration, {target}, view {view} ({n_bins} quantile bins)", n_bins)
+
+
+def _calibration_curve(ax, p, y, color, label, n_bins):
+    bins = np.minimum(np.searchsorted(np.quantile(p, np.linspace(0, 1, n_bins + 1)[1:-1]), p, side="right"), n_bins - 1)
+    counts = np.bincount(bins, minlength=n_bins)
+    keep = counts > 0
+    predicted = np.bincount(bins, weights=p, minlength=n_bins)[keep] / counts[keep]
+    observed = np.bincount(bins, weights=y, minlength=n_bins)[keep] / counts[keep]
+    ax.plot(predicted, np.maximum(observed, 1e-5), color=color, linewidth=2, marker="o", markersize=4, label=label)
+
+
+def _calibration_axes(ax):
     ax.plot([1e-5, 1], [1e-5, 1], color=MUTED_INK, linewidth=1, linestyle=":", label="perfect calibration")
     ax.set_xscale("log")
     ax.set_yscale("log")
@@ -165,8 +180,32 @@ def calibration(results_dir, tables, models, target, view="all", n_bins=20):
     ax.set_ylim(1e-5, 1)
     ax.set_xlabel("Mean predicted probability")
     ax.set_ylabel("Observed rate")
-    ax.set_title(f"Calibration, {target}, view {view} ({n_bins} quantile bins)", loc="left")
     ax.legend(fontsize=8)
+
+
+def calibration_curves(probabilities, positive, title, n_bins=20):
+    """Calibration curves of several predictions (dict label -> probabilities, aligned with `positive`)."""
+    apply_style()
+    fig, ax = plt.subplots(figsize=(6, 5.5), constrained_layout=True)
+    for i, (label, p) in enumerate(probabilities.items()):
+        _calibration_curve(ax, p, positive, CATEGORICAL[i % len(CATEGORICAL)], label, n_bins)
+    _calibration_axes(ax)
+    ax.set_title(title, loc="left")
+    return fig
+
+
+def calibration_by_fold(panels, positive, fold, title, n_bins=20):
+    """One panel per model (dict label -> out-of-fold probabilities): a calibration curve per fold."""
+    apply_style()
+    folds = np.unique(fold)
+    fig, axes = plt.subplots(1, len(panels), figsize=(5.5 * len(panels), 5), constrained_layout=True, squeeze=False)
+    for ax, (label, p) in zip(axes[0], panels.items()):
+        for i, k in enumerate(folds):
+            in_fold = fold == k
+            _calibration_curve(ax, p[in_fold], positive[in_fold], CATEGORICAL[i % len(CATEGORICAL)], f"fold {k}", n_bins)
+        _calibration_axes(ax)
+        ax.set_title(label, loc="left")
+    fig.suptitle(title, x=0.01, ha="left", color=INK)
     return fig
 
 
@@ -212,4 +251,93 @@ def cv_folds(metrics, target, view, folds):
         ax.set_title(label, loc="left")
     axes[0].set_yticks(positions, [MODEL_LABELS[name] for name in names])
     fig.suptitle(f"Cross-validation, {target}, view {view}: per-fold values (dots) and pooled with 95% CI", x=0.01, ha="left", color=INK)
+    return fig
+
+
+ENDPOINT_AXES = {"E1": "Difference in AP, within_0_30, not_low (percentage points)",
+                 "E2": "Difference in false alarms per patient-day (70 % detected >= 15 min ahead)"}
+
+
+def _two_lines(comparison):
+    return comparison.replace(" - ", "\nminus ")
+
+
+def primary_endpoints(table):
+    """The primary comparisons against their equivalence margins: 95 % CI (thick), Bonferroni 99 % CI (thin),
+    margin (shaded) and the decision. `table` is cross_validation.primary_endpoints' output (or its CSV)."""
+    apply_style()
+    table = table[table["difference"].notna()]
+    endpoints = [e for e in ENDPOINT_AXES if e in table.index.get_level_values("endpoint")]
+    comparisons = list(dict.fromkeys(table.index.get_level_values("comparison")))
+    fig, axes = plt.subplots(1, len(endpoints), figsize=(6.5 * len(endpoints), 0.9 * len(comparisons) + 1.6), constrained_layout=True,
+                             sharey=True, squeeze=False)
+    positions = dict(zip(comparisons, np.arange(len(comparisons))[::-1]))
+    for ax, endpoint in zip(axes[0], endpoints):
+        rows = table.xs(endpoint, level="endpoint")
+        margin = rows["margin"].iloc[0]
+        ax.axvspan(-margin, margin, color=GRID, label=f"equivalence margin (±{margin:g})")
+        ax.axvline(0, color=MUTED_INK, linewidth=1)
+        for comparison, r in rows.iterrows():
+            y = positions[comparison]
+            ax.hlines(y, r["99% CI low"], r["99% CI high"], color=CATEGORICAL[0], linewidth=1.2)
+            ax.hlines(y, r["95% CI low"], r["95% CI high"], color=CATEGORICAL[0], linewidth=4)
+            ax.plot(r["difference"], y, marker="o", markersize=8, color=CATEGORICAL[0], markeredgecolor=INK)
+            ax.annotate(r["decision (95% CI)"], xy=(1.0, y), xycoords=("axes fraction", "data"), xytext=(4, 0), textcoords="offset points",
+                        va="center", fontsize=8, color=INK)
+        ax.set_xlabel(ENDPOINT_AXES[endpoint])
+        ax.set_title(endpoint, loc="left")
+        ax.legend(fontsize=8, loc="lower left")
+    axes[0, 0].set_yticks(list(positions.values()), [_two_lines(c) for c in positions])
+    axes[0, 0].set_ylim(-0.7, len(comparisons) - 0.3)
+    fig.suptitle("Primary comparisons: first minus second model (thick: 95% CI, thin: 99% CI)", x=0.01, ha="left", color=INK)
+    return fig
+
+
+def paired_differences(table, title):
+    """Paired AUC and AP differences with 95 % CIs, one row per comparison and one colour per target. `table` is
+    evaluation.paired_differences' output for one view, indexed by comparison, target and metric."""
+    apply_style()
+    comparisons = list(dict.fromkeys(table.index.get_level_values("comparison")))
+    targets = list(dict.fromkeys(table.index.get_level_values("target")))
+    colors = dict(zip(targets, CATEGORICAL))
+    fig, axes = plt.subplots(1, 2, figsize=(12, 0.75 * len(comparisons) + 1.6), constrained_layout=True, sharey=True)
+    positions = dict(zip(comparisons, np.arange(len(comparisons))[::-1]))
+    offsets = dict(zip(targets, np.linspace(0.25, -0.25, len(targets))))
+    for ax, metric in zip(axes, ["AUC", "AP"]):
+        ax.axvline(0, color=MUTED_INK, linewidth=1)
+        rows = table.xs(metric, level="metric")
+        for (comparison, target), r in rows.iterrows():
+            y = positions[comparison] + offsets[target]
+            ax.hlines(y, r["95% CI low"], r["95% CI high"], color=colors[target], linewidth=2)
+            ax.plot(r["difference"], y, marker="o", markersize=5, color=colors[target], linestyle="none",
+                    label=target if comparison == comparisons[0] else None)
+        ax.set_xlabel(f"Difference in {metric} (percentage points)")
+        ax.set_title(metric, loc="left")
+    axes[0].set_yticks(list(positions.values()), [_two_lines(c) for c in positions], fontsize=8)
+    axes[1].legend(fontsize=8)
+    fig.suptitle(title, x=0.01, ha="left", color=INK)
+    return fig
+
+
+def early_alarm_burden(early_results, rule=EARLY_PRIMARY[1], title=None):
+    """False alarms per patient-day with 95 % CIs for every model at each early-detection target (log scale)."""
+    apply_style()
+    rows = early_results[(early_results["alarm rule"] == rule) & early_results["target reached on dev"].astype(bool)]
+    models = list(dict.fromkeys(rows["model"]))
+    targets = sorted(rows["early detection target"].unique())
+    fig, ax = plt.subplots(figsize=(8, 0.6 * len(models) + 1.6), constrained_layout=True)
+    positions = dict(zip(models, np.arange(len(models))[::-1]))
+    offsets = dict(zip(targets, np.linspace(0.2, -0.2, len(targets))))
+    for i, target in enumerate(targets):
+        for _, r in rows[rows["early detection target"] == target].iterrows():
+            y = positions[r["model"]] + offsets[target]
+            ax.hlines(y, r["false_alarms_per_day_low"], r["false_alarms_per_day_high"], color=CATEGORICAL[i], linewidth=2)
+            ax.plot(r["false_alarms_per_day"], y, marker="o", markersize=6, color=CATEGORICAL[i], linestyle="none",
+                    label=f"{100 * target:.0f} % detected >= 15 min ahead" if r["model"] == models[0] else None)
+    ax.set_xscale("log")
+    ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:g}"))
+    ax.set_yticks(list(positions.values()), list(positions))
+    ax.set_xlabel("False alarms per patient-day")
+    ax.set_title(title or f"Alarm burden at each early-detection target\nrule {rule}, 95% CIs", loc="left")
+    ax.legend(fontsize=8)
     return fig

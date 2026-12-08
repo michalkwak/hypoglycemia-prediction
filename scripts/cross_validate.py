@@ -9,6 +9,7 @@ the design.
     python scripts/cross_validate.py --models tabular --train-only   # CPU part (about 3 h); can run alongside
     python scripts/cross_validate.py --models                        # evaluate only
     python scripts/cross_validate.py --smoke                         # quick check, written to results/cross_validation_seed42_smoke/
+    python scripts/cross_validate.py --figures-only                  # redraw the figures of a finished run
 
 The models are evaluated only once they exist in every fold.
 """
@@ -19,12 +20,53 @@ import pandas as pd
 
 from cgmhypo import bilstm, metrics, settings, tabular
 from cgmhypo.comparison import alarm_simulation, cross_validation as cv, data as cd, evaluation as ev, figures, training
+from cgmhypo.comparison.evaluation import MODEL_LABELS
 from cgmhypo.comparison.models import FEATURE_SETS, MODELS, TABULAR_MODELS
 from cgmhypo.output import save_figure, save_table
 from cgmhypo.paths import results_dir
 
 TRAINABLE = ["bilstm", *TABULAR_MODELS]
 SNOOZE_RULE, SNOOZE_TARGET = "snooze_30", 0.5   # secondary alarm rule; 70 % early detection is out of reach under a snooze
+CURVE_MODELS = ["bilstm", "random_forest", "last_reading", "xgboost", "logistic", "slope_extrapolation"]   # first three: the core colours
+CALIBRATION_MODELS = ["bilstm", "random_forest", "xgboost", "logistic", "random_forest_raw"]
+
+
+def save_figures(pooled, cv_dir, targets):
+    """Every figure of a finished run, drawn from its tables and the out-of-fold scores."""
+    test_metrics = pd.read_csv(cv_dir / "pooled_metrics.csv")
+    folds = sorted(pooled.splits)
+    for target, view in sorted(set(zip(test_metrics["target"], test_metrics["view"]))):
+        if view != "all" or target == "within_0_30":
+            name = f"folds_{target}.png" if view == "not_low" else f"folds_{target}_{view}.png"
+            save_figure(figures.cv_folds(test_metrics, target, view, folds), cv_dir / name)
+    for target in targets:
+        save_figure(figures.model_grid(test_metrics, target, "not_low"), cv_dir / f"model_grid_{target}.png")
+    paired = pd.read_csv(cv_dir / "paired_differences_not_low.csv", index_col=[0, 1, 2])
+    save_figure(figures.paired_differences(paired, "Pooled paired differences, view not_low (95% CIs)"), cv_dir / "paired_differences_not_low.png")
+    if (cv_dir / "primary_endpoints.csv").exists():
+        save_figure(figures.primary_endpoints(pd.read_csv(cv_dir / "primary_endpoints.csv", index_col=[0, 1])), cv_dir / "primary_endpoints.png")
+    for rule, suffix in [(cv.EARLY_RULE, ""), (SNOOZE_RULE, f"_{SNOOZE_RULE}")]:
+        if (cv_dir / f"alarm_early_detection{suffix}.csv").exists():
+            early = pd.read_csv(cv_dir / f"alarm_early_detection{suffix}.csv")
+            save_figure(figures.early_alarm_burden(early, rule), cv_dir / f"alarm_early_burden{suffix}.png")
+
+    if "within_0_30" not in targets:
+        return
+    target, view = "within_0_30", "not_low"
+    mask = ev.view_mask(pooled.full, view)
+    positive = ev.positives(pooled.full, target)[mask]
+    trained = [m for m in MODELS if cv.is_trained(cv_dir, pooled.splits, m, target)]
+    out_of_fold = {m: pooled.scores(m, target)[0][mask] for m in dict.fromkeys(CURVE_MODELS + CALIBRATION_MODELS) if m in trained}
+    save_figure(figures.precision_recall_curves({m: out_of_fold[m] for m in CURVE_MODELS if m in out_of_fold}, positive, test_metrics, target, view,
+                                                f"Precision-recall, {target}, view {view}, pooled out-of-fold\n(dots: each fold's 90% dev threshold)"),
+                cv_dir / f"precision_recall_{target}.png")
+    save_figure(figures.calibration_curves({MODEL_LABELS[m]: out_of_fold[m] for m in CALIBRATION_MODELS if m in out_of_fold}, positive,
+                                           f"Calibration, {target}, view {view}, pooled out-of-fold"),
+                cv_dir / f"calibration_{target}.png")
+    by_fold = {MODEL_LABELS[m]: out_of_fold[m] for m in ["bilstm", "random_forest"] if m in out_of_fold}
+    if by_fold:
+        save_figure(figures.calibration_by_fold(by_fold, positive, pooled.fold[mask], f"Calibration per fold, {target}, view {view}"),
+                    cv_dir / f"calibration_by_fold_{target}.png")
 
 
 def main():
@@ -35,6 +77,7 @@ def main():
     parser.add_argument("--folds", nargs="+", type=int, choices=range(cv.N_FOLDS), help="folds to train (default: all)")
     parser.add_argument("--train-only", action="store_true", help="stop after training")
     parser.add_argument("--n-jobs", type=int, default=6, help="processes for the pooled evaluation (each holds about 1 GB)")
+    parser.add_argument("--figures-only", action="store_true", help="only redraw the figures of a finished run")
     parser.add_argument("--smoke", action="store_true", help="a few participants, tiny models and 50 bootstrap resamples")
     parser.add_argument("--seed", type=int, default=settings.SEED, help=f"seed of every random choice (default {settings.SEED})")
     args = parser.parse_args()
@@ -49,6 +92,10 @@ def main():
     cv_dir = results_dir("cross_validation", args.smoke)
 
     data = cd.load(args.smoke)
+    if args.figures_only:
+        splits = cv.fold_splits(pd.read_csv(cv_dir / "folds.csv"))
+        save_figures(cv.Pooled(data, cv_dir, splits), cv_dir, args.targets)
+        return
     folds = cv.assign_folds(data)
     folds.to_csv(cv_dir / "folds.csv", index=False)
     splits = cv.fold_splits(folds)
@@ -124,7 +171,7 @@ def main():
             save_table(alarm_simulation.paired_early_differences(snooze_results, snooze_bootstraps, primary=(SNOOZE_TARGET, SNOOZE_RULE)),
                        cv_dir / f"alarm_early_paired_differences_{SNOOZE_RULE}.csv",
                        f"Paired early-warning differences ({100 * SNOOZE_TARGET:.0f} %, {SNOOZE_RULE})")
-        save_figure(figures.cv_folds(test_metrics, "within_0_30", "not_low", sorted(splits)), cv_dir / "folds_within_0_30.png")
+    save_figures(pooled, cv_dir, args.targets)
     print(f"\nResults in {cv_dir}")
 
 

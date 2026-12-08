@@ -4,6 +4,7 @@
 
 **Evaluation practices in machine learning for hypoglycaemia prediction from continuous glucose monitoring data**
 
+[![DOI](https://zenodo.org/badge/github/1404299238.svg)](https://doi.org/10.5281/zenodo.24987555)
 [![tests](https://github.com/michalkwak/hypoglycemia-prediction/actions/workflows/tests.yml/badge.svg)](https://github.com/michalkwak/hypoglycemia-prediction/actions/workflows/tests.yml)
 [![Python](https://img.shields.io/badge/python-3.11%20%7C%203.13-3776AB?logo=python&logoColor=white)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
