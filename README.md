@@ -1,8 +1,6 @@
 <div align="center">
 
-# cgmhypo
-
-**Evaluation practices in machine learning for hypoglycaemia prediction from continuous glucose monitoring data**
+# Evaluation practices in machine learning for hypoglycaemia prediction from continuous glucose monitoring data
 
 [![DOI](https://zenodo.org/badge/github/1404299238.svg)](https://doi.org/10.5281/zenodo.24987555)
 [![tests](https://github.com/michalkwak/hypoglycemia-prediction/actions/workflows/tests.yml/badge.svg)](https://github.com/michalkwak/hypoglycemia-prediction/actions/workflows/tests.yml)
