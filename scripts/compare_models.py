@@ -1,4 +1,4 @@
-"""Model families and input representations for hypoglycaemia prediction on identical CITY rows.
+"""Model families and input representations for hypoglycemia prediction on identical CITY rows.
 
 Fits every model and target that has no saved probabilities yet, scores them on the test participants, runs the alarm
 simulation and writes tables and figures to results/comparison_seed<N>/ (N: --seed, default 123).

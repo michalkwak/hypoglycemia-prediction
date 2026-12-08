@@ -4,7 +4,7 @@ I will conduct a small comparison experiment. It will be a controlled test one o
 
 ## 1. Research questions
 
-1. **Model family:** When the data, labels and participants are identical, does the model family (random forest, BiLSTM, XGBoost, logistic regression) change how well hypoglycaemia is predicted?
+1. **Model family:** When the data, labels and participants are identical, does the model family (random forest, BiLSTM, XGBoost, logistic regression) change how well hypoglycemia is predicted?
 2. **Evaluation choices:** How much do evaluation choices change the results? I look at two from the Background section in my thesis : the label definition ("within 30 minutes" vs "exactly at 30 minutes") and whether times that are already low are included.
 3. **Alarms:** What do the predictions mean as real-time alarms? How many false alarms does a patient get, and how early does the warning come?
 
@@ -16,7 +16,7 @@ I will conduct a small comparison experiment. It will be a controlled test one o
 ## 3. The main prediction task
 
 - **Prediction time:** a reading with 6 hours of complete history and 60 minutes of complete future in the same segment.
-- **Hypoglycaemia:** a reading below 70 mg/dL. A reading of exactly 70 counts as not low.
+- **Hypoglycemia:** a reading below 70 mg/dL. A reading of exactly 70 counts as not low.
 - **Primary target, `within_0_30`:** any reading below 70 in the next 30 minutes (H = 6).
 - **Secondary targets:**
   - `within_45_60`: any reading below 70 between 45 and 60 minutes ahead (Dave's longer window).

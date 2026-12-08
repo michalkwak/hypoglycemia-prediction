@@ -57,7 +57,7 @@ def main():
         for split in ["dev", "test"]:
             np.save(run_dir / f"probabilities_{split}.npy", bilstm.predict_proba(model, window_data, ids[split]))
     dev_majority = (data.samples.loc[data.samples["split"] == "dev", "label"] == 0).mean()
-    print(f"\nPredicting 'non-hypoglycaemic' for every development sample gives accuracy {dev_majority:.4f}")
+    print(f"\nPredicting 'non-hypoglycemic' for every development sample gives accuracy {dev_majority:.4f}")
     save_table(bilstm.training_summary(histories), out / "training_summary.csv", "Training")
     if args.train_only:
         return

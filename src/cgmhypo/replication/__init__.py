@@ -1,7 +1,7 @@
 """Reproduction of Shao et al.'s BiLSTM (JMIR Med Inform 2024;12:e56909) on the CITY data.
 
 Taken from the paper:
-- Target: the class of one CGM reading: non-hypoglycaemic (> 70 mg/dL), mild (54-70 mg/dL) or severe (< 54 mg/dL).
+- Target: the class of one CGM reading: non-hypoglycemic (> 70 mg/dL), mild (54-70 mg/dL) or severe (< 54 mg/dL).
 - Input: the 72 CGM readings from -390 to -30 min before the target (6 h, prediction horizon 30 min), plus context.
 - Each participant's CGM is cut into segments wherever a reading is missing. Every reading with a complete input
   window inside its segment is a target.

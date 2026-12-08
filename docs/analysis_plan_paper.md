@@ -2,7 +2,7 @@
 
 ## 1. The paper in three sentences
 
-Published studies of hypoglycaemia prediction use different model families, but they also differ in data, labels, splits and metrics, so their numbers cannot be compared. This paper compares the main model families on one public data set, under identical rules, and checks the result on other cohorts. It also shows how much evaluation choices change the numbers, and what the predictions mean as real-time alarms.
+Published studies of hypoglycemia prediction use different model families, but they also differ in data, labels, splits and metrics, so their numbers cannot be compared. This paper compares the main model families on one public data set, under identical rules, and checks the result on other cohorts. It also shows how much evaluation choices change the numbers, and what the predictions mean as real-time alarms.
 
 A paper is publishable when it adds something a reader cannot get elsewhere. Here, that is (1) a controlled comparison, (2) numbers for how much evaluation choices matter, and (3) an alarm-level view. The plan below keeps only what these three claims need.
 
@@ -26,7 +26,7 @@ A paper is publishable when it adds something a reader cannot get elsewhere. Her
 ## 4. Conventions (same as the thesis)
 
 - Prediction time: 6 h of complete history and 60 min of complete future in the same gap-free segment.
-- Hypoglycaemia: a reading below 70 mg/dL.
+- Hypoglycemia: a reading below 70 mg/dL.
 - Primary target: any reading below 70 in the next 30 minutes (`within_0_30`).
 - Primary view: only times where the current reading is at least 70 (`not_low`).
 - Secondary targets: `within_45_60` and `at_30`. Secondary views: `all` and `night_not_low` (23:00 to 06:00).

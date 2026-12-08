@@ -6,8 +6,8 @@ def _shao_table1_column(n, age, women, non_hypo, mild, severe, hba1c):
     total = non_hypo + mild + severe
     return {
         "Participants": f"{n}", "Age (years), mean (SD)": age, "Women, n (%)": women,
-        "Non-hypoglycaemia targets": f"{non_hypo:,}", "Mild hypoglycaemia targets": f"{mild:,}",
-        "Severe hypoglycaemia targets": f"{severe:,}", "Mild, % of targets": f"{100 * mild / total:.2f}",
+        "Non-hypoglycemia targets": f"{non_hypo:,}", "Mild hypoglycemia targets": f"{mild:,}",
+        "Severe hypoglycemia targets": f"{severe:,}", "Mild, % of targets": f"{100 * mild / total:.2f}",
         "Severe, % of targets": f"{100 * severe / total:.2f}", "HbA1c (%), mean (SD)": hba1c,
     }
 

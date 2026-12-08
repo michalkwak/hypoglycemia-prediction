@@ -60,7 +60,7 @@ def training_diagnostics(histories, runs):
 
 
 def roc_test(tables, metrics, models, runs):
-    """Zoomed test ROC curves for mild and severe hypoglycaemia, with Shao et al.'s operating points."""
+    """Zoomed test ROC curves for mild and severe hypoglycemia, with Shao et al.'s operating points."""
     apply_style()
     indexed = metrics.set_index(["model", "target"])
     fig, axes = plt.subplots(1, 2, figsize=(11, 4.6), constrained_layout=True)
@@ -82,6 +82,6 @@ def roc_test(tables, metrics, models, runs):
         ax.set_ylim(0.5, 1.0)
         ax.set_xlabel("False positive rate (1 - specificity)")
         ax.set_ylabel("Sensitivity")
-        ax.set_title(f"{level.capitalize()} hypoglycaemia, CITY test set (zoomed)", loc="left")
+        ax.set_title(f"{level.capitalize()} hypoglycemia, CITY test set (zoomed)", loc="left")
         ax.legend(fontsize=8, loc="lower right")
     return fig

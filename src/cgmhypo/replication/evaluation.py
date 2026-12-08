@@ -1,6 +1,6 @@
 """Test-set metrics for the replication and the tables that compare them with Shao et al.
 
-Each hypoglycaemia level is scored as follows:
+Each hypoglycemia level is scored as follows:
 - `mild`: positives are mild readings, scored with P(mild). This is the paper's "mild level", read as one-vs-rest.
 - `severe`: positives are severe readings, scored with P(severe).
 - `below_70`: positives are mild or severe readings, scored with P(mild) + P(severe).
@@ -99,7 +99,7 @@ def _interval(value, low, high):
 
 
 def auc_comparison(metrics, models):
-    """AUC (%) for mild and severe hypoglycaemia next to Shao et al.'s."""
+    """AUC (%) for mild and severe hypoglycemia next to Shao et al.'s."""
     rows = [
         {
             "source": source,

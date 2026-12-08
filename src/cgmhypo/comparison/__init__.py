@@ -7,7 +7,7 @@ Prediction times: a CGM reading with 71 earlier and 12 later readings in the sam
 including t and 60 min of complete future. Every model, target and metric uses exactly these rows.
 Split: participants 70/15/15 (107/23/23) with the run's seed (cgmhypo.settings).
 
-Targets (one reading = 5 min, hypoglycaemia = a reading below 70 mg/dL):
+Targets (one reading = 5 min, hypoglycemia = a reading below 70 mg/dL):
 - `within_0_15`, `within_15_30`, `within_30_45`, `within_45_60`: Dave et al.'s interval windows (their Table 3).
 - `within_0_30`: any reading in the next 30 min below 70 (thesis equation 2.3); the alarm simulation's target.
 - `at_30`: the reading exactly 30 min ahead (thesis equation 2.4), as in Shao et al. and Dave et al.'s Table 4.

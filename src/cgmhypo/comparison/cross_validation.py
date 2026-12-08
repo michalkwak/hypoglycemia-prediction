@@ -1,7 +1,7 @@
 """Participant-level cross-validation of the comparison models.
 
 Folds: participants are sorted by their share of readings below 70 mg/dL and assigned in blocks of five to a random
-permutation of the five folds, so every fold gets a similar mix of rarely and frequently hypoglycaemic people. For
+permutation of the five folds, so every fold gets a similar mix of rarely and frequently hypoglycemic people. For
 fold k, its participants are the test set, 15 % of all participants drawn at random from the other folds are the
 development set (early stopping and thresholds), and the rest train. Every participant is a test participant
 exactly once.

@@ -13,8 +13,8 @@ from .city import to_minutes
 
 GAP_MINUTES = 7.5        # a longer interval means at least one 5-min reading is missing
 STEP_MINUTES = 5
-HYPO_MG_DL = 70          # hypoglycaemia: below 70 mg/dL
-SEVERE_MG_DL = 54        # level 2 hypoglycaemia: below 54 mg/dL
+HYPO_MG_DL = 70          # hypoglycemia: below 70 mg/dL
+SEVERE_MG_DL = 54        # level 2 hypoglycemia: below 54 mg/dL
 SPLIT_FRACTIONS = {"train": 0.70, "dev": 0.15, "test": 0.15}
 
 
@@ -57,7 +57,7 @@ class Readings:
 
 
 def hypo_class(values, mild_includes_70=False):
-    """0: not hypoglycaemic, 1: mild (54 up to 70 mg/dL), 2: severe (below 54 mg/dL).
+    """0: not hypoglycemic, 1: mild (54 up to 70 mg/dL), 2: severe (below 54 mg/dL).
 
     The thesis counts 70 mg/dL as not low. Shao et al.'s mild level is 54-70 mg/dL including 70, which the
     replication follows with mild_includes_70=True.
@@ -78,7 +78,7 @@ def split_participants(patient_ids, fractions=SPLIT_FRACTIONS, seed=None):
 
 
 def episode_onsets(readings, prediction_ends, separation_steps=6, lead_steps=6):
-    """Reading indices of hypoglycaemia episodes that a real-time alarm could have announced.
+    """Reading indices of hypoglycemia episodes that a real-time alarm could have announced.
 
     An episode starts at a reading below 70 mg/dL with no reading below 70 in the `separation_steps` readings before
     it (same segment), so dips less than 30 min apart form one episode (Gadaleta et al., 2019). Only episodes whose

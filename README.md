@@ -1,6 +1,8 @@
 <div align="center">
 
-# Evaluation practices in machine learning for hypoglycaemia prediction from continuous glucose monitoring data
+# cgmhypo
+
+**Evaluation practices in machine learning for hypoglycemia prediction from continuous glucose monitoring data**
 
 [![DOI](https://zenodo.org/badge/github/1404299238.svg)](https://doi.org/10.5281/zenodo.24987555)
 [![tests](https://github.com/michalkwak/hypoglycemia-prediction/actions/workflows/tests.yml/badge.svg)](https://github.com/michalkwak/hypoglycemia-prediction/actions/workflows/tests.yml)
@@ -26,12 +28,12 @@
 
 ---
 
-Code for the bachelor's thesis *Evaluation Practices in Machine Learning for Hypoglycemia Prediction from Continuous Glucose Monitoring Data* (University of Helsinki, 2026). Is a deep network better than a random forest at predicting hypoglycaemia, or does it only look better because of how it was evaluated? This repository compares the two on identical prediction times, labels and participants, with participant-level cross-validation, bootstrap confidence intervals, an alarm simulation and external validation.
+Code for the bachelor's thesis *Evaluation Practices in Machine Learning for Hypoglycemia Prediction from Continuous Glucose Monitoring Data* (University of Helsinki, 2026). Is a deep network better than a random forest at predicting hypoglycemia, or does it only look better because of how it was evaluated? This repository compares the two on identical prediction times, labels and participants, with participant-level cross-validation, bootstrap confidence intervals, an alarm simulation and external validation.
 
 <p align="center">
   <img src="docs/figures/cv_model_grid_within_0_30.png" width="85%" alt="AUC and average precision of every model with participant-bootstrap 95% confidence intervals, from five-fold cross-validation">
   <br>
-  <em>Every model on CITY, pooled out-of-fold predictions from five-fold participant-level cross-validation (hypoglycaemia within 30 min, participant-bootstrap 95 % CIs).</em>
+  <em>Every model on CITY, pooled out-of-fold predictions from five-fold participant-level cross-validation (hypoglycemia within 30 min, participant-bootstrap 95 % CIs).</em>
 </p>
 
 ## Experiments
@@ -55,7 +57,7 @@ Data: the CITY trial (153 adolescents and young adults with type 1 diabetes, Dex
 | BiLSTM (Shao) | | | ✓ |
 | *References:* last reading, slope extrapolation | | | |
 
-Every model is also evaluated on night-time and severe-hypoglycaemia subgroups, for calibration, and as a real-time alarm with participant-bootstrap CIs.
+Every model is also evaluated on night-time and severe-hypoglycemia subgroups, for calibration, and as a real-time alarm with participant-bootstrap CIs.
 
 ## Results
 
@@ -72,12 +74,6 @@ From five-fold participant-level cross-validation on CITY (seed 42, fixed model 
 | BiLSTM − XGBoost (Dave features) | Average precision (points) | −0.13 | −0.59 to 0.33 | equivalent |
 | BiLSTM − XGBoost (Dave features) | False alarms / patient-day | −0.07 | −0.13 to −0.01 | small difference |
 | Random forest (Dave) − slope extrapolation | False alarms / patient-day | −2.11 | −2.32 to −1.87 | different |
-
-<p align="center">
-  <img src="docs/figures/cv_primary_endpoints.png" width="100%" alt="Paired differences on the primary endpoints with 95% and 99% confidence intervals and the equivalence margins">
-  <br>
-  <em>Primary comparisons, first minus second model (thick: 95 % CI, thin: 99 % CI; grey: equivalence margin).</em>
-</p>
 
 <sub>Target: any reading below 70 mg/dL in the next 30 min, at prediction times with a current reading of at least 70 mg/dL. False alarms are measured where 70 % of episodes are detected at least 15 min ahead. Margins: 3 AP points and 0.25 false alarms per patient-day. Methods: [docs/analysis_plan_paper.md](docs/analysis_plan_paper.md).</sub>
 
@@ -197,9 +193,9 @@ If you use this code, please cite it (GitHub also shows this under **Cite this r
 ```bibtex
 @software{kwak2026cgmhypo,
   author  = {Kwak, Michal},
-  title   = {cgmhypo: hypoglycaemia prediction from CGM data, random forest vs. BiLSTM on the CITY trial},
+  title   = {cgmhypo: hypoglycemia prediction from CGM data, random forest vs BiLSTM on the CITY trial},
   year    = {2026},
-  version = {0.1.0},
+  version = {0.2.0},
   url     = {https://github.com/michalkwak/hypoglycemia-prediction},
   license = {MIT}
 }

@@ -12,7 +12,7 @@ from cgmhypo.metrics import (
 
 @pytest.fixture(params=[0, 1, 2])
 def scored(request):
-    """Scores with many ties and an imbalanced outcome, as in hypoglycaemia prediction."""
+    """Scores with many ties and an imbalanced outcome, as in hypoglycemia prediction."""
     rng = np.random.default_rng(request.param)
     positive = rng.random(3000) < 0.08
     score = np.round(rng.normal(positive * 1.2, 1.0), 1)

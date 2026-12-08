@@ -1,4 +1,4 @@
-"""Replaying risk scores as a real-time hypoglycaemia alarm.
+"""Replaying risk scores as a real-time hypoglycemia alarm.
 
 - An alarm can fire only while the current reading is at least 70 mg/dL.
 - Alarm rules: `consecutive` readings above the threshold are needed before alarming, and after an alarm no new alarm
