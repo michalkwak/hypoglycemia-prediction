@@ -31,9 +31,9 @@
 Code for the bachelor's thesis *Evaluation Practices in Machine Learning for Hypoglycemia Prediction from Continuous Glucose Monitoring Data* (University of Helsinki, 2026). Is a deep network better than a random forest at predicting hypoglycaemia, or does it only look better because of how it was evaluated? This repository compares the two on identical prediction times, labels and participants, with participant-level cross-validation, bootstrap confidence intervals, an alarm simulation and external validation.
 
 <p align="center">
-  <img src="archive/exploration_seed42/comparison_seed42/model_grid_within_0_30.png" width="85%" alt="AUC and average precision of every model with participant-bootstrap 95% confidence intervals">
+  <img src="docs/figures/cv_model_grid_within_0_30.png" width="85%" alt="AUC and average precision of every model with participant-bootstrap 95% confidence intervals, from five-fold cross-validation">
   <br>
-  <em>Every model on the CITY test participants (single-split exploration, hypoglycaemia within 30 min, participant-bootstrap 95 % CIs).</em>
+  <em>Every model on CITY, pooled out-of-fold predictions from five-fold participant-level cross-validation (hypoglycaemia within 30 min, participant-bootstrap 95 % CIs).</em>
 </p>
 
 ## Experiments
@@ -74,6 +74,12 @@ From five-fold participant-level cross-validation on CITY (seed 42, fixed model 
 | BiLSTM − XGBoost (Dave features) | Average precision (points) | −0.13 | −0.59 to 0.33 | equivalent |
 | BiLSTM − XGBoost (Dave features) | False alarms / patient-day | −0.07 | −0.13 to −0.01 | small difference |
 | Random forest (Dave) − slope extrapolation | False alarms / patient-day | −2.11 | −2.32 to −1.87 | different |
+
+<p align="center">
+  <img src="docs/figures/cv_primary_endpoints.png" width="100%" alt="Paired differences on the primary endpoints with 95% and 99% confidence intervals and the equivalence margins">
+  <br>
+  <em>Primary comparisons, first minus second model (thick: 95 % CI, thin: 99 % CI; grey: equivalence margin).</em>
+</p>
 
 <sub>Target: any reading below 70 mg/dL in the next 30 min, at prediction times with a current reading of at least 70 mg/dL. False alarms are measured where 70 % of episodes are detected at least 15 min ahead. Margins: 3 AP points and 0.25 false alarms per patient-day. Methods: [docs/analysis_plan_paper.md](docs/analysis_plan_paper.md).</sub>
 
