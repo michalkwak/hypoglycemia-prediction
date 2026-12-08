@@ -102,6 +102,7 @@ I report these with 95 % intervals and no decision rule:
 - **Models:** the round-1 models of Section 5, trained once on the CITY training participants of the seed-42 split and applied unchanged. REPLACE-BG records sex, age and HbA1c, so every model is used in its full form, context included.
 - **Day of week:** REPLACE-BG has no calendar dates, so the `day` feature of Dave's features is unknown.
   - I average each model's predicted probability over the seven possible weekdays. This marginalises the unknown feature and leaves the model unchanged.
+  - The averaged model is the one validated, so its thresholds are also set with averaged predictions on the CITY development participants.
   - The feature contributes little: in the CITY cross-validation (`within_0_30`) it held about 0.3 % of the random forest's impurity importance and of XGBoost's gain, against about 1.7 % for the 2-hour SD.
   - The other models do not use the weekday.
 - **Thresholds:** taken from the CITY development participants and applied unchanged.

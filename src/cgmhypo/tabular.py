@@ -48,6 +48,18 @@ def fit_and_predict(family, X_train, y_train, X_dev, y_dev, X_predict, parameter
     Forests take several GB, so models are not returned. Importances are impurity decrease (forest), gain (XGBoost)
     or absolute standardised coefficients (logistic regression).
     """
+    model, importance, details = fit(family, X_train, y_train, X_dev, y_dev, parameters, use_gpu)
+    probabilities = {name: predict(model, X) for name, X in X_predict.items()}
+    return probabilities, importance, details
+
+
+def predict(model, X):
+    """P(positive) as float32."""
+    return model.predict_proba(X)[:, 1].astype(np.float32)
+
+
+def fit(family, X_train, y_train, X_dev, y_dev, parameters=None, use_gpu=False):
+    """Fit one model; return it, its feature importances and fit details (see fit_and_predict)."""
     parameters = dict(parameters or PARAMETERS[family])
     if family in ("random_forest", "xgboost"):
         parameters["random_state"] = settings.SEED
@@ -68,6 +80,5 @@ def fit_and_predict(family, X_train, y_train, X_dev, y_dev, X_predict, parameter
         importance = np.abs(model[-1].coef_[0])
     else:
         raise ValueError(family)
-    probabilities = {name: model.predict_proba(X)[:, 1].astype(np.float32) for name, X in X_predict.items()}
     details = {"best_iteration": int(model.best_iteration)} if family == "xgboost" else {}
-    return probabilities, pd.Series(importance, name="importance"), details
+    return model, pd.Series(importance, name="importance"), details

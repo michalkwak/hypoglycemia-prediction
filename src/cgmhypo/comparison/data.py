@@ -4,7 +4,8 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
-from ..city import hba1c_at, load_cgm, load_hba1c_tests, load_participants
+from .. import city
+from ..city import hba1c_at
 from ..features import dave_features, recent_slope
 from ..series import HYPO_MG_DL, SPLIT_FRACTIONS, STEP_MINUTES, Readings, episode_onsets, hypo_class, split_participants
 
@@ -42,9 +43,14 @@ class ComparisonData:
         return self.samples[f"{target}_class"].to_numpy()
 
 
-def load(smoke=False):
-    """All comparison data; the participant split follows settings.SEED."""
-    cgm, cleaning_summary = load_cgm(smoke)
+def load(smoke=False, cohort=city, split=None):
+    """All comparison data of a cohort (a module with load_cgm, load_hba1c_tests and load_participants, such as
+    cgmhypo.city or cgmhypo.replace_bg).
+
+    The participant split follows settings.SEED, unless `split` names one split for every participant (e.g. "test"
+    for an external cohort).
+    """
+    cgm, cleaning_summary = cohort.load_cgm(smoke)
     readings = Readings.from_cgm(cgm)
     ends = readings.prediction_ends(INPUT_LENGTH, FUTURE_STEPS)
     future = readings.window(ends, np.arange(1, FUTURE_STEPS + 1))
@@ -64,11 +70,14 @@ def load(smoke=False):
     features = dave_features(readings, ends)
     samples["hour"] = features["hour"].astype(np.int8)
 
-    hba1c_tests = load_hba1c_tests()
-    participants = load_participants(np.unique(readings.patient), hba1c_tests)
+    hba1c_tests = cohort.load_hba1c_tests()
+    participants = cohort.load_participants(np.unique(readings.patient), hba1c_tests)
     samples = samples.merge(participants[["PtID", "female", "age"]], on="PtID", how="left")
     samples["hba1c"] = hba1c_at(readings.patient[ends], readings.minutes[ends], hba1c_tests)
-    split_of = split_participants(participants["PtID"].to_numpy())
+    if split is None:
+        split_of = split_participants(participants["PtID"].to_numpy())
+    else:
+        split_of = pd.Series(split, index=participants["PtID"].to_numpy())
     participants["split"] = participants["PtID"].map(split_of)
     samples["split"] = samples["PtID"].map(split_of)
 
@@ -78,7 +87,7 @@ def load(smoke=False):
     return ComparisonData(readings, participants, samples, features, episodes, hba1c_tests, cleaning_summary)
 
 
-def _split_summary(rows, episode_rows, people):
+def split_summary(rows, episode_rows, people):
     not_low = rows["glucose"] >= HYPO_MG_DL
     days = len(rows) * STEP_MINUTES / 1440
     summary = {
@@ -99,9 +108,9 @@ def _split_summary(rows, episode_rows, people):
 def data_summary(data):
     samples, episodes, participants = data.samples, data.episodes, data.participants
     return pd.DataFrame({
-        **{name: _split_summary(samples[samples["split"] == name], episodes[episodes["split"] == name], (participants["split"] == name).sum())
+        **{name: split_summary(samples[samples["split"] == name], episodes[episodes["split"] == name], (participants["split"] == name).sum())
            for name in SPLIT_FRACTIONS},
-        "all": _split_summary(samples, episodes, len(participants)),
+        "all": split_summary(samples, episodes, len(participants)),
     })
 
 
