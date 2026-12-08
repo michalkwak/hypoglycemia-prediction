@@ -10,6 +10,8 @@ RESULTS_DIR = Path(os.environ.get("CGM_RESULTS_DIR", REPO_ROOT / "results"))
 
 CITY_TABLES = DATA_DIR / "CITY" / "Data Tables"
 PROCESSED_DIR = DATA_DIR / "processed" / "city"
+REPLACE_BG_TABLES = DATA_DIR / "REPLACE-BG" / "Data Tables"
+REPLACE_BG_PROCESSED_DIR = DATA_DIR / "processed" / "replace_bg"
 
 
 def results_dir(experiment, smoke=False):

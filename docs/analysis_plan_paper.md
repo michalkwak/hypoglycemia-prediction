@@ -11,14 +11,17 @@ A paper is publishable when it adds something a reader cannot get elsewhere. Her
 1. Does the model family matter when everything else is identical?
 2. How much do evaluation choices change the results compared with model choice?
 3. As a real-time alarm, how do learned models compare with a simple trend rule and with a CGM device's own alerts?
-4. Do the findings hold on other cohorts and sensors?
+4. Do the findings hold on another cohort, of adults on insulin pumps with an older sensor generation?
 
 ## 3. Data
 
 - **Development cohort, CITY:** 153 participants with type 1 diabetes, age 14 to under 25, Dexcom G5. I clean it as in the thesis plan.
-- **External cohorts:**
-  - OhioT1DM: 12 participants, Medtronic sensors, 5-minute readings.
-  - Manchester: the 8 participants whose median reading interval is exactly 5 minutes (2301, 2303, 2307, 2308, 2309, 2310, 2313, 2320). I convert glucose from mmol/L to mg/dL with the factor 18.016. I may drop this cohort if it is too small to say anything.
+- **External cohort, REPLACE-BG** (Aleppo et al., Diabetes Care 2017): 226 adults with type 1 diabetes on insulin pumps, age 19 to 78, Dexcom G4, about 6 months each. It replaces OhioT1DM and Manchester (Section 14, deviation 2). Loader: `src/cgmhypo/replace_bg.py`. Cleaning:
+  - Same as CITY: drop calibration records, and drop readings less than 4 minutes after the previously kept one. Keep 39 and 401 mg/dL (LOW and HIGH).
+  - Keep only readings uploaded from Dexcom receivers. 25 participants also uploaded their own Medtronic sensors, mostly at screening: 593,000 readings, 4 %.
+  - Keep readings before enrolment and during the blinded run-in, as all CITY readings were kept.
+  - Result: 14.2 million readings and 9.5 million prediction times. 2.40 % of `not_low` prediction times are positive for `within_0_30`, against 1.58 % in CITY.
+- **No calendar dates in REPLACE-BG:** the release gives only days from enrolment and a clock time. Hour of day is known; day of week is not (Section 10).
 
 ## 4. Conventions (same as the thesis)
 
@@ -79,7 +82,7 @@ I write down what I expect before the analysis, so I can see afterwards where I 
 - **For C1 on E2:** at most a small difference in favour of one model.
 - **For C3 on E2:** the learned model gives clearly fewer false alarms than the slope rule, because the slope rule uses only the last 15 minutes and no context.
 
-I have seen results of one 107/23/23 split before I wrote this section. The cross-validation, the external cohorts and the tuned models give new evidence. I state this in the paper.
+I have seen results of one 107/23/23 split before I wrote this section. The cross-validation, the external cohort and the tuned models give new evidence. I state this in the paper.
 
 ## 9. Secondary analyses
 
@@ -95,10 +98,16 @@ I report these with 95 % intervals and no decision rule:
 
 ## 10. External validation
 
-- **Models:** trained once on the CITY training participants and applied unchanged. Because the external cohorts have no HbA1c, I use glucose-only versions: the BiLSTM without sex, age and HbA1c, and the tabular models on Dave's features and on the raw 6 h.
+- **Cohort:** REPLACE-BG, all 226 participants (Section 3). No REPLACE-BG data are used for training, tuning or thresholds.
+- **Models:** the round-1 models of Section 5, trained once on the CITY training participants of the seed-42 split and applied unchanged. REPLACE-BG records sex, age and HbA1c, so every model is used in its full form, context included.
+- **Day of week:** REPLACE-BG has no calendar dates, so the `day` feature of Dave's features is unknown.
+  - I average each model's predicted probability over the seven possible weekdays. This marginalises the unknown feature and leaves the model unchanged.
+  - The feature contributes little: in the CITY cross-validation (`within_0_30`) it held about 0.3 % of the random forest's impurity importance and of XGBoost's gain, against about 1.7 % for the 2-hour SD.
+  - The other models do not use the weekday.
 - **Thresholds:** taken from the CITY development participants and applied unchanged.
-- **Endpoints:** E1 and E2 per cohort, with participant-bootstrap intervals.
-- **Interpretation:** with 12 and 8 participants, I treat the results as descriptive. I expect many inconclusive results and I say so. I report how far each endpoint drops from CITY to each cohort.
+- **Endpoints and comparisons:** E1 and E2 for C1 to C3, with a paired participant bootstrap over the 226 participants (1,000 resamples), and the decision rule and margins of Section 7.
+- **Secondary:** the analyses of Section 9 where they apply, and how far each endpoint changes from the CITY cross-validation to REPLACE-BG.
+- **Interpretation:** a model or ranking that holds on REPLACE-BG holds across age group (adolescents and young adults vs. adults), insulin delivery (mixed vs. pumps) and sensor generation (G5 vs. G4). REPLACE-BG cannot test generalisation to another sensor manufacturer, and I say so.
 
 ## 11. Tuning
 
@@ -130,7 +139,7 @@ Dexcom's real prediction is proprietary, so this is an approximation, and I say 
 I order the work by how much it adds per hour. If time runs out, I cut from the bottom.
 
 1. **5-fold cross-validation** (about 3 h CPU and 10 h GPU). Without it, everything rests on 23 test participants.
-2. **External validation on OhioT1DM.** Reviewers expect it, because Shao's paper is about generalisation. Manchester is optional.
+2. **External validation on REPLACE-BG.** Reviewers expect it, because Shao's paper is about generalisation.
 3. **Equal-budget tuning.** It removes the "you did not tune" objection.
 4. **Device baseline.** It is the most original part, but also the most work.
 
@@ -138,4 +147,27 @@ The minimum publishable core is steps 1 and 2, with E1, E2 and C1 to C3.
 
 ## 14. Deviations
 
-If I change this plan after I see results, I record the change in a separate commit with three facts: what changed, why, and which results I had already seen. I keep the original-plan results in the paper. One change already happened in the single split: I moved the early-warning comparison from a 30-minute snooze rule to an alarm on every reading, because under a 30-minute snooze no model can reach 70 % early detection.
+If I change this plan after I see results, I record the change in a separate commit with three facts: what changed, why, and which results I had already seen. I keep the original-plan results in the paper.
+
+**Deviation 1: early-warning alarm rule.**
+
+- *What changed:* in the single split, I moved the early-warning comparison from a 30-minute snooze rule to an alarm on every reading.
+- *Why:* under a 30-minute snooze, no model can reach 70 % early detection.
+
+**Deviation 2: external cohort (8 December 2026).**
+
+- *What changed:*
+  - REPLACE-BG (226 participants) replaces OhioT1DM (12) and Manchester (8) as the only external cohort.
+  - Because REPLACE-BG records sex, age and HbA1c, the models are validated in their full form instead of glucose-only versions.
+  - With 226 participants, the decision rule of Section 7 is applied to the external results. The original plan treated them as descriptive.
+  - The unknown weekday is handled by averaging over the seven possible weekdays (Section 10).
+  - Sections 2, 3, 10 and 13 were updated to match.
+- *Why:*
+  - With 12 and 8 participants, the original plan expected mostly inconclusive results, so the external validation could not support or contradict the CITY findings.
+  - REPLACE-BG is large enough for the decision rule.
+  - It uses the same sensor manufacturer, so a difference from CITY reflects population and sensor generation, not a change of manufacturer.
+  - Its context factors allow the models of the main comparison to be tested as they are.
+  - The cost is that generalisation to another sensor manufacturer (Medtronic, in OhioT1DM) is no longer tested.
+- *Results already seen:*
+  - The single-split exploration (October 2026) and the CITY 5-fold cross-validation (8 December 2026, `docs/results_cross_validation.md`).
+  - No external results of any cohort had been produced. For REPLACE-BG, I had seen only data descriptions: numbers of participants and readings, share of positives and device types.

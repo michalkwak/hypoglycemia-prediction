@@ -13,6 +13,7 @@ Experiments on the CITY trial data (153 adolescents and young adults with type 1
 ```
 src/cgmhypo/            the package
   city.py               loading and cleaning the CITY tables
+  replace_bg.py         loading and cleaning the REPLACE-BG tables (external validation cohort)
   series.py             segments, prediction times, labels, participant split, episodes
   features.py           Dave et al.'s features
   bilstm.py             Shao et al.'s BiLSTM, GPU window batching, training loop
@@ -40,6 +41,8 @@ Install the PyTorch build that matches your GPU first (see pytorch.org); `pip in
 ## Data
 
 The CITY data are publicly available from the Jaeb Center for Health Research (study "CITY": *A Randomized Clinical Trial to Assess the Efficacy and Safety of Continuous Glucose Monitoring in Young Adults 14-<25 with Type 1 Diabetes*). The data are not included in this repository. Instead, download the study's release from the Jaeb Center's [public datasets page](https://public.jaeb.org/datasets/diabetes) and put its `Data Tables` folder at `data/CITY/Data Tables/`. Other locations can be set with the `CGM_DATA_DIR` and `CGM_RESULTS_DIR` environment variables.
+
+The external validation cohort, REPLACE-BG (Aleppo et al., Diabetes Care 2017), is available from the same page. Put its `Data Tables` folder at `data/REPLACE-BG/Data Tables/`.
 
 The source of the data is the CITY Study Group, but the analyses, content and conclusions presented herein are solely the responsibility of the authors and have not been reviewed or approved by the CITY Study Group.
 
