@@ -83,12 +83,3 @@ paper aimed for publication. I've done some initial planning and here's what I w
 - Offline simulation with one prediction every 5 minutes.
 - CITY shifts the dates for anonymity (clock times and the weekly cycle are correct)
 
-## 10. Running the experiment
-
-```{python}
-powercfg /change standby-timeout-ac 0
-$env:PYTHONUNBUFFERED = "1"
-New-Item -ItemType Directory -Force results/comparison_seed42 | Out-Null
-python scripts/compare_models.py --thesis *>&1 | Tee-Object results/comparison_seed42/log.txt
-powercfg /change standby-timeout-ac 30
-```
