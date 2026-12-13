@@ -61,7 +61,7 @@ Every model is also evaluated on night-time and severe-hypoglycemia subgroups, f
 
 ## Results
 
-From five-fold participant-level cross-validation on CITY (seed 42, fixed model settings). Full write-up: [docs/results_cross_validation.md](docs/results_cross_validation.md).
+From five-fold participant-level cross-validation on CITY (seed 42, fixed model settings):
 
 - **Model family matters less than the inputs and the target.** All learned models on Dave's features or raw readings lie within 0.7 AUC points of each other at 0-30 min (97.57 to 98.19). The tree models beat the BiLSTM at 45-60 min.
 - **The BiLSTM is equivalent to the random forest and XGBoost** on average precision, and differs from them by less than the margin on false alarms.
@@ -75,7 +75,7 @@ From five-fold participant-level cross-validation on CITY (seed 42, fixed model 
 | BiLSTM − XGBoost (Dave features) | False alarms / patient-day | −0.07 | −0.13 to −0.01 | small difference |
 | Random forest (Dave) − slope extrapolation | False alarms / patient-day | −2.11 | −2.32 to −1.87 | different |
 
-<sub>Target: any reading below 70 mg/dL in the next 30 min, at prediction times with a current reading of at least 70 mg/dL. False alarms are measured where 70 % of episodes are detected at least 15 min ahead. Margins: 3 AP points and 0.25 false alarms per patient-day. Methods: [docs/analysis_plan_paper.md](docs/analysis_plan_paper.md).</sub>
+<sub>Target: any reading below 70 mg/dL in the next 30 min, at prediction times with a current reading of at least 70 mg/dL. False alarms are measured where 70 % of episodes are detected at least 15 min ahead. Margins: 3 AP points and 0.25 false alarms per patient-day.</sub>
 
 ## Quick start
 
@@ -114,7 +114,7 @@ python scripts/external_validate.py   # experiment 4 -> results/external_validat
 <details>
 <summary><b>Thesis experiment</b> (one command, about 2.5 h)</summary>
 
-The thesis experiment ([docs/analysis_plan_thesis.md](docs/analysis_plan_thesis.md)) trains the random forest, BiLSTM, XGBoost and logistic regression on three targets (mostly the BiLSTM on the GPU) and writes to `results/comparison_seed42/`, shown by `notebooks/thesis_results.ipynb`:
+The thesis experiment trains the random forest, BiLSTM, XGBoost and logistic regression on three targets (mostly the BiLSTM on the GPU) and writes to `results/comparison_seed42/`, shown by `notebooks/thesis_results.ipynb`:
 
 ```bash
 python scripts/compare_models.py --thesis
